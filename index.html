@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<script>document.documentElement.className += ' js';</script>
+<noscript><style>.reveal{opacity:1!important;transform:none!important;animation:none!important}</style></noscript>
+<link rel="icon" href="data:," />
+<title>CafeOS Live — Your Entire Cafe. One Intelligent System.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#F12B3D">
+</head>
+<body>
+
+<!-- ================= LANDING ================= -->
+<div id="landingView">
+  <header class="topnav">
+    <div class="logo"><span class="logo-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M7 5c0-1 1-1 1-2M11 5c0-1 1-1 1-2"/></svg></span>CafeOS</div>
+    <nav class="navlinks">
+      <a href="#top">Home</a><a href="#features">Features</a><a href="#modules">Solutions</a><a href="#resources">Resources</a><a href="#pricing">Pricing</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="btn ghost sm" id="langBtn" onclick="toggleLang()">EN / हिंदी</button>
+    <button class="btn sm" onclick="openApp('admin')">🔐 Admin</button>
+    <button class="btn sm" id="loginBtn" onclick="openApp('overview')">Login</button>
+    <button class="btn red sm" onclick="openApp('overview')">Get Started</button>
+  </header>
+
+  <div class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"><img src="assets/hero.webp" alt="" /></div>
+    <span class="chip">☕ Cafe Culture · All-in-One Cafe &amp; Restaurant SaaS · India</span>
+    <h1><span data-en="Run Your Cafe." data-hi="अपना कैफ़े चलाएँ।">Run Your Cafe.</span><br><span class="glow" data-en="Master Every Detail." data-hi="हर डिटेल पर कंट्रोल।">Master Every Detail.</span></h1>
+    <p data-en="Manage billing, orders, payments, kitchen operations, inventory, customers and business growth through one intelligent platform." data-hi="बिलिंग, ऑर्डर, पेमेंट, किचन, इन्वेंटरी, कस्टमर और बिज़नेस ग्रोथ — सब कुछ एक ही इंटेलिजेंट प्लेटफ़ॉर्म से मैनेज करें।">Manage billing, orders, payments, kitchen operations, inventory, customers and business growth through one intelligent platform.</p>
+    <div class="rowflex" style="justify-content:center;max-width:520px;margin:0 auto">
+      <button class="btn red" style="flex:1" onclick="openApp('overview')">Start Free 7-Day Trial</button>
+      <a class="btn" style="flex:1" href="#features">Explore Features</a>
+    </div>
+    <p class="small" style="margin:14px auto 0;color:#d7d7dc">🏠 Welcome to <b>Cafe Culture</b> — MG Road, Sasaram · ab CafeOS par live</p>
+    <div class="hero-stats">
+      <div class="glass hero-stat"><b><span class="count-num" data-count="22">0</span></b><span>Live Modules</span></div>
+      <div class="glass hero-stat"><b><span class="count-num" data-count="7">0</span> Days</b><span>Free Trial</span></div>
+      <div class="glass hero-stat"><b><span class="count-num" data-count="4">0</span> Types</b><span>QR Codes — Bill · Menu · Table · UPI</span></div>
+      <div class="glass hero-stat"><b>₹<span class="count-num" data-count="299">0</span></b><span>Plans Start / Month</span></div>
+    </div>
+    <div class="marquee" aria-hidden="true"><div class="marquee-track">
+      <span class="chip">🧾 Smart POS</span><span class="chip">▦ Dynamic Bill QR</span><span class="chip">📖 QR Menu</span><span class="chip">👨‍🍳 Kitchen Display</span><span class="chip">📦 Live Inventory</span><span class="chip">📊 Analytics</span><span class="chip">⭐ Loyalty</span><span class="chip">💳 Split Payments</span>
+      <span class="chip">🧾 Smart POS</span><span class="chip">▦ Dynamic Bill QR</span><span class="chip">📖 QR Menu</span><span class="chip">👨‍🍳 Kitchen Display</span><span class="chip">📦 Live Inventory</span><span class="chip">📊 Analytics</span><span class="chip">⭐ Loyalty</span><span class="chip">💳 Split Payments</span>
+    </div></div>
+    <div class="hero-photo">
+      <img src="assets/hero.webp" alt="Premium cafe interior with espresso counter, warm wood and glowing red lighting" />
+      <div class="cap">
+        <div class="glass"><b>🧾 Smart POS</b><span>Fast billing, split payments</span></div>
+        <div class="glass"><b>▦ Live QR Menu</b><span>Table QR se direct order</span></div>
+        <div class="glass"><b>👨‍🍳 Kitchen Live</b><span>Order seedha kitchen mein</span></div>
+        <div class="glass"><b>📦 Smart Stock</b><span>Recipe-wise auto deduction</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="strip"><div class="glass strip-in">
+    <div><b>Real-Time Operations</b><span>Orders flow POS → Kitchen instantly</span></div>
+    <div><b>Smart Billing</b><span>Dynamic UPI QR on every bill</span></div>
+    <div><b>Inventory Intelligence</b><span>Stock deducted once, per recipe</span></div>
+    <div><b>Business Analytics</b><span>Sales, payments &amp; product reports</span></div>
+  </div></div>
+
+  <section class="blk reveal" id="features">
+    <h2>Everything your cafe runs on</h2>
+    <p class="sub">One connected system: an order placed at the POS appears in the kitchen, deducts recipe stock, records the payment and shows up in reports — automatically.</p>
+    <div class="grid g3">
+      <div class="glass modcard"><span class="ic">🧾</span><h3>POS &amp; Billing</h3><p>Touch-friendly billing with variants, discounts, configurable tax, hold/resume and split payments across cash, UPI and card.</p></div>
+      <div class="glass modcard"><span class="ic">▦</span><h3>Dynamic Bill QR</h3><p>Every invoice carries a real UPI QR built from that bill's exact amount and order reference. It stays “Pending verification” until you confirm it in your bank app.</p></div>
+      <div class="glass modcard"><span class="ic">📖</span><h3>QR Menu &amp; Table QR</h3><p>A menu QR plus a unique QR per table. Guests scan, order from their phone, and the order lands straight in your kitchen.</p></div>
+      <div class="glass modcard"><span class="ic">👨‍🍳</span><h3>Kitchen Display</h3><p>Live order cards with items, notes and timers. Accept → Preparing → Ready → Served, station by station.</p></div>
+      <div class="glass modcard"><span class="ic">📦</span><h3>Inventory &amp; Recipes</h3><p>Ingredients, reorder levels, purchases and wastage — with per-recipe costing so you know each item's gross contribution.</p></div>
+      <div class="glass modcard"><span class="ic">📊</span><h3>Analytics &amp; AI Assistant</h3><p>Daily sales, payment breakdowns and top products from your real data — plus an assistant that answers from those same numbers.</p></div>
+    </div>
+  </section>
+
+  <section class="blk reveal" id="gallery">
+    <h2>Inside a CafeOS cafe</h2>
+    <p class="sub">Real cafe moments CafeOS is built for — billing at the counter, fresh bakes on display, and every order tracked from POS to kitchen.</p>
+    <div class="showcase">
+      <div class="glass shot"><img src="assets/gallery-1.webp" alt="Cappuccino with latte art in a black cup, steam rising" /><div class="in"><h3>Signature coffee, billed in seconds</h3><p>Cappuccino, latte, cold coffee — variants, add-ons and tax handled automatically at the POS.</p></div></div>
+      <div class="glass shot"><img src="assets/gallery-2.webp" alt="Cafe counter with pastry display and barista at the espresso machine" /><div class="in"><h3>Counter se kitchen tak live</h3><p>Barista order leta hai, kitchen display par turant dikhta hai — koi paper slip nahi, koi confusion nahi.</p></div></div>
+      <div class="glass shot"><img src="assets/gallery-3.webp" alt="Cafe table with croissant, sandwich, cold coffee and chocolate dessert" /><div class="in"><h3>Har item ka hisaab clear</h3><p>Recipe costing se har croissant, sandwich aur dessert ki cost aur stock hamesha clear rehta hai.</p></div></div>
+    </div>
+  </section>
+
+  <section class="blk reveal" id="modules">
+    <h2>22 modules, one workspace</h2>
+    <p class="sub">Open the live app and try the full flow: place a POS order, watch it in the kitchen, complete it, and see stock and reports update.</p>
+    <div class="rowflex" style="max-width:460px"><button class="btn red" onclick="openApp('pos')">Open Live POS →</button><button class="btn" onclick="openApp('qr')">Open QR Center →</button></div>
+  </section>
+
+  <section class="blk reveal" id="resources">
+    <h2>Resources</h2>
+    <p class="sub">Guides to get your cafe running on CafeOS — all inside the live app.</p>
+    <div class="grid g3">
+      <div class="glass modcard"><span class="ic">🚀</span><h3>Getting started</h3><p>Set your cafe name, UPI ID and tax in Settings, add products, and place your first POS order in under five minutes.</p><button class="btn sm red" style="margin-top:12px" onclick="openApp('settings')">Open Settings →</button></div>
+      <div class="glass modcard"><span class="ic">▦</span><h3>QR setup guide</h3><p>Print-ready table QR cards, a menu QR for your counter, and a dynamic UPI QR on every bill — generated in the QR Center.</p><button class="btn sm red" style="margin-top:12px" onclick="openApp('qr')">Open QR Center →</button></div>
+      <div class="glass modcard"><span class="ic">🧮</span><h3>Recipe costing guide</h3><p>Map each product to its ingredients once. Stock then deducts itself on every completed order, with cost per cup always visible.</p><button class="btn sm red" style="margin-top:12px" onclick="openApp('recipes')">Open Recipe Costing →</button></div>
+    </div>
+  </section>
+
+  <section class="blk reveal" id="pricing">
+    <h2>Pricing</h2>
+    <p class="sub">7-day free trial on every plan. Monthly billing in ₹.</p>
+    <div class="grid g3">
+      <div class="glass price"><h3>STARTER</h3><div class="amt">₹299<span class="small mut">/month</span></div><ul><li>1 outlet · 2 staff</li><li>POS &amp; QR menu</li><li>Basic orders &amp; reports</li><li>Basic inventory</li></ul><button class="btn" style="width:100%" onclick="choosePlan('Starter',299)">Start Trial</button></div>
+      <div class="glass price hot"><span class="tag red" style="position:absolute;top:16px;right:16px">POPULAR</span><h3>GROWTH</h3><div class="amt">₹699<span class="small mut">/month</span></div><ul><li>1 outlet · 8 staff</li><li>Kitchen display</li><li>Recipe costing &amp; advanced inventory</li><li>Loyalty &amp; expenses</li><li>Advanced analytics</li></ul><button class="btn red" style="width:100%" onclick="choosePlan('Growth',699)">Start Trial</button></div>
+      <div class="glass price"><h3>ENTERPRISE</h3><div class="amt">₹1,499<span class="small mut">/month</span></div><ul><li>Up to 3 outlets · 25 staff</li><li>Multi-branch management</li><li>Advanced permissions</li><li>Centralized reports</li><li>Priority support</li></ul><button class="btn" style="width:100%" onclick="choosePlan('Enterprise',1499)">Start Trial</button></div>
+    </div>
+  </section>
+
+  <footer>
+    <span><b style="color:#fff">Cafe Culture</b> runs on <b style="color:#fff">CafeOS</b> — Your Entire Cafe. One Intelligent System.</span>
+    <span class="spacer"></span>
+    <span>Static public edition: everything runs in this browser session. Entries are not saved to a server, so a refresh resets the workspace.</span>
+  </footer>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appView">
+ <div class="appwrap">
+  <aside class="side">
+    <div class="biz">
+      <div class="logo" style="font-size:17px"><span class="logo-mark" style="width:30px;height:30px">☕</span>CafeOS</div>
+      <div style="margin-top:10px"><b id="bizNameSide">Cafe Culture</b><div class="tiny mut" id="bizMetaSide">Trial · Day 1 of 7 · Growth plan</div></div>
+      <button class="btn ghost sm" style="margin-top:10px" onclick="backToSite()">← Back to website</button>
+    </div>
+    <nav id="sideNav"></nav>
+  </aside>
+  <main class="main" id="mainArea"></main>
+ </div>
+ <nav class="mobilebar" id="mobileBar" aria-label="Quick navigation">
+   <button data-mod="overview" onclick="showModule('overview')"><span class="mi">▦</span>Home</button>
+   <button data-mod="pos" onclick="showModule('pos')"><span class="mi">🧾</span>POS</button>
+   <button data-mod="orders" onclick="showModule('orders')"><span class="mi">📋</span>Orders</button>
+   <button data-mod="kitchen" onclick="showModule('kitchen')"><span class="mi">👨‍🍳</span>Kitchen</button>
+   <button data-mod="qr" onclick="showModule('qr')"><span class="mi">▦</span>QR</button>
+   <button onclick="openMore()"><span class="mi">☰</span>More</button>
+ </nav>
+</div>
+
+<!-- All-modules sheet (phone) -->
+<div class="modal" id="moreModal"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">All Modules</h3><button class="btn sm" onclick="closeModal('moreModal')">Close ✕</button></div>
+  <div id="moreGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+</div></div>
+
+<!-- Invoice modal -->
+<div class="modal" id="invoiceModal"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Invoice</h3><button class="btn sm" onclick="closeModal('invoiceModal')">Close ✕</button></div>
+  <div class="rowflex" style="margin-bottom:12px">
+    <div><label>Print format</label><select id="invFormat" onchange="renderInvoice(currentInvoice)"><option value="80">80mm thermal</option><option value="58">58mm thermal</option><option value="a4">A4 invoice</option><option value="kot">Kitchen ticket (KOT)</option></select></div>
+    <button class="btn red" id="invQrDl">⬇ Download Bill QR</button>
+  </div>
+  <div id="printArea"><div class="receipt" id="receiptBox"></div></div>
+  <p class="tiny mut" style="margin-top:10px">UPI payments show as <b>Pending verification</b> until confirmed in your bank / UPI app. A QR scan alone never marks a bill paid.</p>
+</div></div>
+
+<!-- QR designer modal -->
+<div class="modal" id="qrModal"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0" id="qrModalTitle">QR Code</h3><button class="btn sm" onclick="closeModal('qrModal')">Close ✕</button></div>
+  <p class="tiny mut" id="qrModalText" style="word-break:break-all"></p>
+  <div style="text-align:center;margin:14px 0"><span class="qrbox"><canvas id="qrBig" width="264" height="264"></canvas></span></div>
+  <div class="rowflex">
+    <button class="btn red" id="qrDlPng">⬇ PNG</button>
+    <button class="btn" id="qrDlSvg">⬇ SVG</button>
+  </div>
+</div></div>
+
+<!-- Universal Add / Edit popup (glass, animated) -->
+<div class="modal" id="editorModal"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0" id="edTitle">Edit</h3><button class="btn sm" onclick="closeEditor()">Close ✕</button></div>
+  <div class="ed-photo" id="edPhotoWrap" style="display:none">
+    <div id="edPhotoBox"></div>
+    <div class="rowflex" style="justify-content:center;margin-top:10px">
+      <button class="btn sm red" onclick="editorPickPhoto()">📷 Photo Change / Add</button>
+      <button class="btn sm danger" id="edPhotoRemove" onclick="editorRemovePhoto()">🗑 Photo Hatado</button>
+    </div>
+    <p class="tiny mut" style="margin:8px 0 0">Phone ya computer se photo chuno — item ke saath turant lag jayegi.</p>
+  </div>
+  <div id="edFields"></div>
+  <div class="rowflex ed-actions">
+    <button class="btn red" style="flex:2" onclick="saveEditor()">💾 Save Changes</button>
+    <button class="btn" onclick="closeEditor()">Cancel</button>
+    <button class="btn danger" id="edDelete" style="display:none" onclick="editorDelete()">Delete</button>
+  </div>
+</div></div>
+
+<!-- Paste-any-link Table QR popup -->
+<div class="modal" id="linkQrModal"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0" id="lqTitle">Table QR — Paste Link</h3><button class="btn sm" onclick="closeModal('linkQrModal')">Close ✕</button></div>
+  <p class="small mut">Kisi ka bhi link copy karke yahan paste karo — QR usi link ka turant ban jayega. Default mein is table ka menu link rehta hai.</p>
+  <label>Link (paste karo)</label>
+  <input id="lqInput" placeholder="https://…" oninput="drawLinkQR()" style="margin-bottom:12px">
+  <div style="text-align:center;margin:6px 0 12px"><span class="qrbox" id="lqBox"><canvas id="lqCanvas" width="220" height="220"></canvas></span></div>
+  <p class="tiny mut mono" id="lqText" style="word-break:break-all"></p>
+  <div class="rowflex">
+    <button class="btn red" onclick="dlLinkQR()">⬇ Download PNG</button>
+    <button class="btn" onclick="copyText(document.getElementById('lqInput').value)">📋 Copy Text</button>
+    <button class="btn" onclick="resetLinkQR()">↺ Menu Link Lagao</button>
+  </div>
+</div></div>
+
+<input type="file" id="photoFile" accept="image/*" style="display:none">
+<div id="toast" role="status"></div>
+
+<script src="code.js"></script>
+</body>
+</html>
