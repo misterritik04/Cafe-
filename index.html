@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<script>document.documentElement.className += ' js';</script>
+<script>document.documentElement.className += ' js';try{document.documentElement.setAttribute('data-mode',localStorage.getItem('cafeos-mode')||'night');document.documentElement.setAttribute('data-theme',localStorage.getItem('cafeos-theme')||'classic');}catch(e){document.documentElement.setAttribute('data-mode','night');document.documentElement.setAttribute('data-theme','classic');}</script>
 <noscript><style>.reveal{opacity:1!important;transform:none!important;animation:none!important}</style></noscript>
 <link rel="icon" href="data:," />
 <title>CafeOS Live — Your Entire Cafe. One Intelligent System.</title>
@@ -15,9 +15,11 @@
 <link rel="manifest" href="manifest.json">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script async src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <meta name="theme-color" content="#F12B3D">
 </head>
 <body>
+<div class="bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <!-- ================= LANDING ================= -->
 <div id="landingView">
@@ -28,7 +30,7 @@
     </nav>
     <div class="spacer"></div>
     <button class="btn ghost sm" id="langBtn" onclick="toggleLang()">EN / हिंदी</button>
-    <button class="btn sm" onclick="openApp('admin')">🔐 Admin</button>
+    <button class="btn ghost sm" id="modeBtn" onclick="toggleMode()" title="Day / Night mode">🌙 Night</button>
     <span id="googleUser" class="small" style="display:none;color:#d7d7dc"></span>
     <button class="btn sm" id="loginBtn" onclick="googleLogin()">Login with Google</button>
     <button class="btn red sm" onclick="openApp('overview')">Get Started</button>
@@ -36,6 +38,7 @@
 
   <div class="hero" id="top">
     <div class="hero-bg" aria-hidden="true"><img src="assets/hero.webp" alt="" /></div>
+    <div class="fx" aria-hidden="true"><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span><span class="steam"></span><span class="steam"></span></div>
     <span class="chip">☕ Cafe Culture · All-in-One Cafe &amp; Restaurant SaaS · India</span>
     <h1><span data-en="Run Your Cafe." data-hi="अपना कैफ़े चलाएँ।">Run Your Cafe.</span><br><span class="glow" data-en="Master Every Detail." data-hi="हर डिटेल पर कंट्रोल।">Master Every Detail.</span></h1>
     <p data-en="Manage billing, orders, payments, kitchen operations, inventory, customers and business growth through one intelligent platform." data-hi="बिलिंग, ऑर्डर, पेमेंट, किचन, इन्वेंटरी, कस्टमर और बिज़नेस ग्रोथ — सब कुछ एक ही इंटेलिजेंट प्लेटफ़ॉर्म से मैनेज करें।">Manage billing, orders, payments, kitchen operations, inventory, customers and business growth through one intelligent platform.</p>
@@ -136,6 +139,8 @@
       <div class="logo" style="font-size:17px"><span class="logo-mark" style="width:30px;height:30px">☕</span>CafeOS</div>
       <div style="margin-top:10px"><b id="bizNameSide">Cafe Culture</b><div class="tiny mut" id="bizMetaSide">Trial · Day 1 of 7 · Growth plan</div></div>
       <button class="btn ghost sm" style="margin-top:10px" onclick="backToSite()">← Back to website</button>
+      <button class="btn ghost sm" style="margin-top:10px" id="modeBtnSide" onclick="toggleMode()" title="Day / Night mode">🌙 Night</button>
+      <div class="tiny mut" id="bizOwnerSide" style="margin-top:8px"></div>
     </div>
     <nav id="sideNav"></nav>
   </aside>

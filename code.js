@@ -2306,7 +2306,7 @@ window.__QR_OFFLINE__=true;
 var P = function(n){ return Math.round(n*100); }; // rupees -> paise
 var fmt = function(p){ return '₹' + (p/100).toLocaleString('en-IN',{minimumFractionDigits: (p%100?2:0), maximumFractionDigits:2}); };
 var state = {
-  biz:{ name:'Cafe Culture', phone:'+91 98765 43210', address:'12, MG Road, Sasaram, Bihar', gstin:'10ABCDE1234F1Z5', upi:'misterritik@fam', upiName:'Cafe Culture', taxPct:5, servicePct:0, currency:'INR' },
+  biz:{ name:'Cafe Culture', owner:'Ritik Roushan', ownerPhone:'+91 98765 43210', email:'', phone:'+91 98765 43210', address:'12, MG Road, Sasaram, Bihar', gstin:'10ABCDE1234F1Z5', upi:'misterritik@fam', upiName:'Cafe Culture', taxPct:5, servicePct:0, currency:'INR' },
   plan:{ name:'Growth', price:699, trialDay:1 },
   seq:{ order:1001, inv:501 },
   categories:['Coffee','Tea','Snacks','Bakery','Desserts'],
@@ -2344,9 +2344,7 @@ var state = {
   auditLogs:[{action:'Workspace opened', when:'Session start'}],
   tickets:[]
 };
-var adminAuth=false, adminFails=0;
-var adminHash='67a3196d2b8bdcd603652dc267ee272105265d494040d9481fb206ee6fd5a074'; // SHA-256 of the admin password — the password itself is never stored or shown in the page
-function hashPw(s){ if(window.crypto&&crypto.subtle){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join(''); }); } var h=0; for(var i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return Promise.resolve('x'+h); }
+/* Admin Panel removed — owner controls live in Settings now. */
 var PROD_IMG={'p1':'assets/gallery-1.webp','p2':'assets/gallery-1.webp','p3':'assets/gallery-3.webp','p4':'assets/gallery-1.webp','p5':'assets/gallery-3.webp','p6':'assets/gallery-3.webp','p7':'assets/gallery-2.webp','p8':'assets/gallery-3.webp'};
 function prodImg(p){ return p.img || PROD_IMG[p.id] || ''; }
 function prodImgHTML(p, cls){
@@ -2362,6 +2360,9 @@ function prodCost(p){ var c=0; for(var k in p.recipe){ var i=ing(k); if(i) c += 
 function tableStatus(n){ var o=state.orders.find(function(x){return x.table===n && ['New','Accepted','Preparing','Ready','Served'].indexOf(x.status)>=0;}); return o?o.status:null; }
 function todaySales(){ return state.orders.filter(function(o){return o.status!=='Cancelled';}).reduce(function(s,o){return s+o.total;},0); }
 function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2600); }
+/* Rate-limit guard: double-click / repeated submit rokta hai (client-side throttling) */
+var __actionLock={};
+function onceGuard(key, ms){ var now=Date.now(), wait=ms||3000; if(__actionLock[key] && (now-__actionLock[key])<wait){ toast('Thoda rukho — pehli request chal rahi hai.'); return false; } __actionLock[key]=now; return true; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function upiString(amountPaise, ref){
   var b=state.biz;
@@ -2423,7 +2424,7 @@ var MODULES=[
  ['suppliers','Suppliers','🚚'],['purchases','Purchases','🧾'],['customers','Customers','👥'],['loyalty','Loyalty Program','⭐'],
  ['staff','Staff Management','🧑‍💼'],['expenses','Expenses','💸'],['analytics','Analytics & Reports','📊'],
  ['ai','AI Cafe Assistant','🤖'],['branches','Branch Management','🏬'],['payments','Payment Management','💳'],
- ['subscription','Subscription','👑'],['settings','Settings','⚙'],['admin','Admin Panel','🛡']
+ ['subscription','Subscription','👑'],['settings','Settings','⚙']
 ];
 var currentModule='overview';
 function buildNav(){
@@ -2584,7 +2585,7 @@ function renderInvoice(o){
     return;
   }
   box.innerHTML =
-    '<h4>'+esc(state.biz.name)+'</h4><div class="c">'+esc(state.biz.address)+'<br>'+esc(state.biz.phone)+(state.biz.gstin?'<br>GSTIN: '+esc(state.biz.gstin):'')+'</div><hr>'+
+    '<h4>'+esc(state.biz.name)+'</h4><div class="c">'+(state.biz.owner?'Owner: '+esc(state.biz.owner)+'<br>':'')+esc(state.biz.address)+'<br>'+esc(state.biz.phone)+(state.biz.gstin?'<br>GSTIN: '+esc(state.biz.gstin):'')+'</div><hr>'+
     '<div style="display:flex;justify-content:space-between"><span>'+o.inv+'</span><span>'+o.when.toLocaleString('en-IN')+'</span></div>'+
     '<div style="display:flex;justify-content:space-between"><span>Order '+o.num+'</span><span>'+esc(o.type)+(o.table?' · '+esc(o.table):'')+'</span></div><hr>'+
     rows+'<hr>'+
@@ -2663,7 +2664,8 @@ pos: function(){
     '<div class="rowflex" style="margin-top:8px"><div><label>Split: method 2 (optional)</label><select id="payM2"><option value="">—</option><option>Cash</option><option>UPI</option><option>Card</option></select></div>'+
     '<div><label>Amount 2 (₹)</label><input id="payA2" type="number" min="0"></div></div>'+
     '<p class="tiny mut">UPI payments are recorded as <b>Pending verification</b> — verify them later in Payments. Cash/card are recorded as received.</p>'+
-    '<div class="rowflex"><button class="btn red" onclick="placeOrder()">Place Order → Kitchen</button><button class="btn" onclick="cart=[];toast(\'Cart cleared / order held in memory cleared.\');showModule(\'pos\')">Clear</button></div>'+
+    '<div class="rowflex"><button class="btn red" onclick="placeOrder()">Place Order → Kitchen</button><button class="btn" onclick="payWithRazorpayTest()">💳 Pay with Razorpay (Test)</button><button class="btn" onclick="cart=[];toast(\'Cart cleared / order held in memory cleared.\');showModule(\'pos\')">Clear</button></div>'+
+    '<p class="tiny mut" style="margin-top:8px">💳 Razorpay (Test) — test payment, koi real money nahi kat-ta. Agar Razorpay load na ho to Cash / UPI se order karo.</p>'+
   '</div></div>';
 },
 /* ---- Orders ---- */
@@ -2697,8 +2699,8 @@ tables: function(){
 },
 /* ---- Public menu ---- */
 menu: function(){
-  return head('Digital Menu — '+state.biz.name,'This is what guests see after scanning a table or menu QR. Orders go straight to the kitchen.')+
-  '<div class="rowflex" style="margin-bottom:12px;max-width:560px"><div><label>Ordering for</label><select id="menuTable"><option value="">Takeaway</option>'+state.tables.map(function(t){return '<option value="'+t.n+'">Table '+t.n+'</option>';}).join('')+'</select></div>'+
+  return head('Digital Menu — '+esc(state.biz.name),'This is what guests see after scanning a table or menu QR. Orders go straight to the kitchen.')+
+  '<div class="rowflex" style="margin-bottom:12px;max-width:560px"><div><label>Ordering for</label><select id="menuTable"><option value="">Takeaway</option>'+state.tables.map(function(t){return '<option value="'+esc(t.n)+'">Table '+esc(t.n)+'</option>';}).join('')+'</select></div>'+
   '<div><label>Your name (optional)</label><input id="menuCust" placeholder="Guest"></div></div>'+
   '<div class="prodgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+
   state.products.map(function(p){ return '<div class="glass prod" style="cursor:default">'+prodImgHTML(p,'menuimg')+'<span class="em">'+p.emoji+'</span><b>'+esc(p.name)+'</b><span>'+(p.veg?'🟢 Veg':'🔴 Non-veg')+' · '+esc(p.cat)+'<br><b style="color:#fff">'+fmt(P(p.base))+'</b></span><br><button class="btn sm red" style="margin-top:8px" onclick="menuAdd(\''+p.id+'\')">Add +</button></div>'; }).join('')+'</div>'+
@@ -2730,7 +2732,7 @@ qr: function(){
   '<div class="tgrid">'+state.tables.map(function(tb){ return '<div class="tcard glass"><b>'+tb.n+'</b><br><span class="qrbox" style="padding:8px;margin:8px 0"><canvas class="tqr" data-t="'+tb.n+'" width="110" height="110"></canvas></span><br><button class="btn sm" onclick="dlTableQR(\''+tb.n+'\')">⬇ PNG</button> <button class="btn sm" onclick="openQR(\'Table '+tb.n+'\',menuUrl(\''+tb.n+'\'))">Enlarge</button></div>'; }).join('')+'</div>'+
   '<div class="rowflex" style="margin-top:14px"><button class="btn red" onclick="bulkTableQR()">⬇ Bulk Download All Table QRs</button><button class="btn" onclick="showModule(\'menu\')">Preview Guest Menu</button></div></div>'+
   '<div class="glass panel" style="border-color:rgba(241,43,61,.45)"><h3>🔗 Table QR — Koi Bhi Link Paste Karo</h3><p class="small mut">Kisi ka bhi link copy karke paste karo (apna menu link, Instagram, Google review, WhatsApp — kuch bhi) — neeche QR <b style="color:#fff">type/paste karte hi turant</b> usi link ka ban jayega. Table chuno to us table ke card par bhi yahi link use hoga.</p>'+
-  '<div class="linkqr-live"><div style="flex:1;min-width:230px"><label>Table chuno</label><select id="tlTable" onchange="tableLinkPreset()">'+state.tables.map(function(t){return '<option value="'+t.n+'">Table '+t.n+'</option>';}).join('')+'</select>'+
+  '<div class="linkqr-live"><div style="flex:1;min-width:230px"><label>Table chuno</label><select id="tlTable" onchange="tableLinkPreset()">'+state.tables.map(function(t){return '<option value="'+esc(t.n)+'">Table '+esc(t.n)+'</option>';}).join('')+'</select>'+
   '<label style="margin-top:10px">Link paste karo</label><input id="tlInput" placeholder="https://…" oninput="drawTableLinkQR()">'+
   '<div class="rowflex" style="margin-top:12px"><button class="btn red" onclick="dlTableLinkQR()">⬇ Download PNG</button><button class="btn" onclick="copyText(document.getElementById(\'tlInput\').value)">📋 Copy Text</button><button class="btn" onclick="tableLinkPreset();toast(\'Menu link lag gaya\')">↺ Menu Link</button></div>'+
   '<p class="tiny mut mono" id="tlText" style="word-break:break-all;margin-top:10px"></p></div>'+
@@ -2829,7 +2831,7 @@ branches: function(){
 },
 /* ---- Payments ---- */
 payments: function(){
-  if(!state.payments.length) return head('Payment Management','Every recorded payment with method, status and reference.')+'<div class="empty">No payments recorded yet. Place a POS order to record one.</div>';
+  if(!state.payments.length) return head('Payment Management','Every recorded payment with method, status and reference.')+'<div class="empty">No payments recorded yet. Place a POS order to record one.</div><div class="glass panel"><h3>💳 Payment methods</h3><p class="small">Cash, UPI, Card aur split payments POS se record hote hain. UPI “Pending verification” rehta hai jab tak bank app me confirm na karo. <b>Pay with Razorpay (Test)</b> bhi POS me hai — test payment, koi real money nahi.</p></div>';
   return head('Payment Management','UPI stays “Pending verification” until you confirm it in your bank app and mark it verified here.')+
   '<div class="glass panel"><div class="tblwrap"><table><tr><th>Order</th><th>Method</th><th>Amount</th><th>Status</th><th>Reference</th><th></th></tr>'+
   state.payments.map(function(p,ix){ return '<tr><td class="mono">'+p.order+'</td><td>'+p.method+'</td><td>'+fmt(p.amount)+'</td><td><span class="tag '+(p.status==='Verified'?'green':'amber')+'">'+p.status+'</span></td><td class="tiny mut">'+esc(p.ref||'—')+'</td><td>'+(p.status!=='Verified'?'<button class="btn sm red" onclick="verifyPayment('+ix+')">Mark Verified ✓</button>':'')+'</td></tr>'; }).join('')+'</table></div></div>';
@@ -2840,72 +2842,39 @@ subscription: function(){
   '<div class="glass panel"><div class="tot"><span>Current plan</span><b>'+state.plan.name+' — '+fmt(P(state.plan.price))+'/month</b></div><div class="tot"><span>Trial</span><span>Day '+state.plan.trialDay+' of 7</span></div><div class="tot"><span>Status</span><span class="tag green">Trial active</span></div></div>'+
   '<div class="grid g3">'+[['Starter',299,'1 outlet · 2 staff · POS · QR menu · basic reports'],['Growth',699,'1 outlet · 8 staff · KDS · recipe costing · loyalty · advanced analytics'],['Enterprise',1499,'3 outlets · 25 staff · multi-branch · priority support']].map(function(pl){ return '<div class="glass price" style="padding:20px"><h3>'+pl[0].toUpperCase()+'</h3><div class="amt" style="font-size:30px">₹'+pl[1].toLocaleString('en-IN')+'<span class="small mut">/mo</span></div><p class="small mut">'+pl[2]+'</p><button class="btn '+(state.plan.name===pl[0]?'':'red')+'" style="width:100%" onclick="requestPlan(\''+pl[0]+'\','+pl[1]+')">'+(state.plan.name===pl[0]?'Current plan':'Request '+pl[0])+'</button></div>'; }).join('')+'</div>'+
   '<div class="glass panel" style="margin-top:14px"><h3>Payment &amp; request history</h3>'+(state.subRequests.length? state.subRequests.map(function(r){return '<div class="tot"><span>'+esc(r.plan)+' — '+esc(r.when)+'</span><span class="tag amber">'+esc(r.status)+'</span></div>';}).join('') : '<p class="mut small">No requests yet.</p>')+
-  '<p class="tiny mut" style="margin-top:8px">Razorpay is not connected in this static edition. To go live, a Razorpay Key ID + webhook must be configured on a server — secret keys never belong in a web page.</p></div>';
+  '<p class="tiny mut" style="margin-top:8px">💳 Razorpay (Test) POS me available hai — test payment se order Paid hota hai (unverified). Live payments ke liye live Key ID + secret server par chahiye hota hai; secret kabhi web page me nahi dala jata.</p></div>';
 },
 /* ---- Settings ---- */
 settings: function(){
   var b=state.biz;
-  return head('Settings','Cafe profile, UPI and tax. These values drive bills, QR codes and POS totals everywhere.')+
-  '<div class="glass panel"><div class="grid g2">'+
+  var th = (typeof cafeTheme!=='undefined'?cafeTheme:'classic');
+  var md = (typeof cafeMode!=='undefined'?cafeMode:'night');
+  function sw(name, label){ return '<button class="theme-swatch'+(th===name?' on':'')+'" data-theme="'+name+'" onclick="setTheme(\''+name+'\')">'+label+'</button>'; }
+  return head('Settings','Cafe Owner Details, look & feel, Google account aur payments — sab kuch yahin se.')+
+  '<div class="glass panel"><h3>🏪 Cafe Owner Details</h3><p class="small mut">Ye details sidebar, bills/invoices aur QR codes par dikhti hain. Save karte hi turant lag jati hain aur is browser me save rehti hain.</p><div class="grid g2">'+
+  '<div><label>Owner name</label><input id="sOwner" value="'+esc(b.owner||'')+'"></div>'+
+  '<div><label>Owner phone</label><input id="sOwnerPhone" value="'+esc(b.ownerPhone||b.phone)+'"></div>'+
   '<div><label>Cafe name</label><input id="sName" value="'+esc(b.name)+'"></div>'+
-  '<div><label>Phone</label><input id="sPhone" value="'+esc(b.phone)+'"></div>'+
+  '<div><label>Cafe phone</label><input id="sPhone" value="'+esc(b.phone)+'"></div>'+
+  '<div><label>Email</label><input id="sEmail" type="email" placeholder="cafe@example.com" value="'+esc(b.email||'')+'"></div>'+
   '<div><label>Address</label><input id="sAddr" value="'+esc(b.address)+'"></div>'+
-  '<div><label>GSTIN</label><input id="sGst" value="'+esc(b.gstin)+'"></div>'+
+  '<div><label>GSTIN (optional)</label><input id="sGst" value="'+esc(b.gstin)+'"></div>'+
   '<div><label>UPI ID (VPA)</label><input id="sUpi" value="'+esc(b.upi)+'"></div>'+
   '<div><label>UPI payee name</label><input id="sUpiName" value="'+esc(b.upiName)+'"></div>'+
   '<div><label>Tax %</label><input id="sTax" type="number" value="'+b.taxPct+'"></div>'+
   '<div><label>Service charge %</label><input id="sSvc" type="number" value="'+b.servicePct+'"></div></div>'+
-  '<button class="btn red" style="margin-top:14px" onclick="saveSettings()">Save Settings</button>'+
-  '<p class="tiny mut" style="margin-top:10px">Static edition note: settings apply for this browser session only and reset on refresh.</p></div>'+
-  '<div class="glass panel"><h3>🔐 Admin Password</h3><p class="small mut">Admin Panel ka password yahan se change karo. Naya password is session ke liye turant active ho jayega.</p>'+
-  '<div class="rowflex"><div><label>Current password</label><input id="pwCur" type="password" autocomplete="current-password" placeholder="••••••••"></div>'+
-  '<div><label>New password (min 6 characters)</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="••••••••"></div>'+
-  '<button class="btn red" onclick="changeAdminPass()">Change Password</button></div>'+
-  '<p class="tiny mut" style="margin-top:8px">Password screen par kahin display nahi hota. Static edition mein password sirf is browser session mein check hota hai — real multi-user security ke liye password server par hona chahiye.</p></div>';
+  '<button class="btn red" style="margin-top:14px" onclick="saveSettings()">💾 Save Owner Details</button>'+
+  '<p class="tiny mut" style="margin-top:10px">Owner: <b>'+esc(b.owner||'—')+'</b> · Cafe: <b>'+esc(b.name)+'</b> · UPI: <span class="mono">'+esc(b.upi)+'</span></p></div>'+
+  '<div class="glass panel"><h3>🎨 Look &amp; Feel — Day / Night + Theme</h3>'+
+  '<label>Day / Night mode</label><div class="mode-row"><button class="btn'+(md==='day'?' on':'')+'" onclick="setMode(\'day\')">☀️ Day (Light)</button><button class="btn'+(md==='night'?' on':'')+'" onclick="setMode(\'night\')">🌙 Night (Dark)</button></div>'+
+  '<label style="margin-top:14px">Theme — 5 premium themes</label><div class="theme-swatches">'+
+  sw('classic','☕ Classic')+sw('cinema','🎬 Movie')+sw('aqua','🌊 Water')+sw('latte','🥛 Latte')+sw('emerald','💚 Emerald')+
+  '</div><p class="small mut">Classic: deep black + glowing red · Movie: cinematic amber/gold · Water: deep blue-teal · Latte: warm cream/brown · Emerald: fresh green. Theme aur Day/Night dono is browser me save rehte hain.</p></div>'+
+  '<div class="glass panel" id="googleSettingsCard"><h3>👤 Google Account</h3><p class="small mut">Google se sign in karo — tumhara naam aur email yahan dikhega.</p><button class="btn red" onclick="googleLogin()">Sign in with Google</button></div>'+
+  '<div class="glass panel"><h3>💳 Payment Gateway — Razorpay (Test)</h3><p class="small">POS me <b>Pay with Razorpay (Test)</b> se test payment le sakte ho — koi real money nahi kat-ta. UPI/Cash/Card aur split payments waise hi chalte hain, UPI “Pending verification” rehta hai jab tak bank app me confirm na karo.</p><p class="tiny mut">Test Key ID public hai; koi secret key is page me nahi hai — secret sirf server par rakha jata hai.</p></div>';
 },
-/* ---- Admin Panel (password protected) ---- */
-admin: function(){
-  if(!adminAuth){
-    return head('Admin Panel','Platform administration — password protected.')+
-    '<div class="glass lockwrap" id="lockCard"><div class="lockic">🛡</div><h3 style="margin:0 0 6px">Admin Login</h3>'+
-    '<p class="small mut" style="margin:0 0 16px">Ye area sirf platform admin ke liye hai. Apna admin password daalo.</p>'+
-    '<div class="pwrow"><input id="adminPw" type="password" autocomplete="current-password" placeholder="Admin password" onkeydown="if(event.key===\'Enter\')tryAdminLogin()"><button class="btn" id="pwEye" onclick="togglePwEye()">👁</button></div>'+
-    '<p class="tiny" id="adminErr" style="color:#ff8291;min-height:16px;margin:8px 0 0"></p>'+
-    '<button class="btn red" style="width:100%;margin-top:10px" onclick="tryAdminLogin()">Unlock Admin Panel →</button>'+
-    '<p class="tiny mut" style="margin-top:12px">Password bhool gaye? Settings → Admin Password se change kar sakte ho (current password chahiye hoga).</p></div>';
-  }
-  var pendUpi = state.payments.filter(function(p){return p.status!=='Verified';}).length;
-  var low = state.ingredients.filter(function(i){return i.qty<=i.reorder;}).length;
-  var expSub = state.subRequests.length;
-  return head('Admin Panel','Platform control room — businesses, subscriptions, payments, plans, support & audit logs.')+
-  '<div class="kpis">'+
-    '<div class="glass adminstat"><div class="l">TOTAL REVENUE (SESSION)</div><div class="v count-num" data-count="'+(todaySales()/100)+'" data-money="1">₹0</div></div>'+
-    '<div class="glass adminstat"><div class="l">TOTAL ORDERS</div><div class="v count-num" data-count="'+state.orders.length+'">0</div></div>'+
-    '<div class="glass adminstat"><div class="l">UPI PENDING VERIFICATION</div><div class="v count-num" data-count="'+pendUpi+'">0</div></div>'+
-    '<div class="glass adminstat"><div class="l">LOW-STOCK ALERTS</div><div class="v count-num" data-count="'+low+'">0</div></div></div>'+
-  '<div class="grid g2"><div class="glass panel"><h3>🏢 Business & Subscription</h3>'+
-  '<div class="tot"><span>Business</span><b>'+esc(state.biz.name)+'</b></div>'+
-  '<div class="tot"><span>UPI ID on bills</span><span class="mono small">'+esc(state.biz.upi)+'</span></div>'+
-  '<div class="tot"><span>Current plan</span><b>'+state.plan.name+' — '+fmt(P(state.plan.price))+'/month</b></div>'+
-  '<div class="tot"><span>Trial</span><span>Day '+state.plan.trialDay+' of 7 · <span class="tag green">Active</span></span></div>'+
-  '<div class="tot"><span>Subscription requests</span><span>'+expSub+' recorded</span></div>'+
-  '<div class="rowflex" style="margin-top:10px"><div><label>Set plan</label><select id="adPlan"><option'+(state.plan.name==='Starter'?' selected':'')+'>Starter</option><option'+(state.plan.name==='Growth'?' selected':'')+'>Growth</option><option'+(state.plan.name==='Enterprise'?' selected':'')+'>Enterprise</option></select></div>'+
-  '<div><label>Trial day (1–7)</label><input id="adTrial" type="number" min="1" max="7" value="'+state.plan.trialDay+'"></div>'+
-  '<button class="btn red" onclick="adminSaveSub()">Save</button></div></div>'+
-  '<div class="glass panel"><h3>💳 Plan Configuration (₹/month)</h3>'+
-  [['Starter','adP1'],['Growth','adP2'],['Enterprise','adP3']].map(function(pl,ix){ var pr=[299,699,1499][ix]; if(state.plan.name===pl[0]) pr=state.plan.price; return '<div class="rowflex" style="margin-bottom:8px"><div><label>'+pl[0]+' price</label><input id="'+pl[1]+'" type="number" value="'+pr+'"></div></div>'; }).join('')+
-  '<button class="btn red" onclick="adminSavePlans()">Save Plan Prices</button>'+
-  '<p class="tiny mut" style="margin-top:8px">Feature limits — Starter: 1 outlet · 2 staff · Growth: 1 outlet · 8 staff · Enterprise: 3 outlets · 25 staff.</p></div></div>'+
-  '<div class="grid g2"><div class="glass panel"><h3>🎫 Support Tickets</h3>'+
-  '<div class="rowflex"><div style="flex:3"><label>New ticket subject</label><input id="tkSub" placeholder="e.g. Printer not connecting"></div><button class="btn red" onclick="addTicket()">Raise Ticket</button></div>'+
-  (state.tickets.length? state.tickets.map(function(t,ix){ return '<div class="tot" style="margin-top:8px"><span>'+esc(t.subject)+'<br><span class="tiny mut">'+esc(t.when)+'</span></span><span>'+(t.status==='Open'?'<span class="tag amber">Open</span> <button class="btn sm" onclick="resolveTicket('+ix+')">Resolve</button>':'<span class="tag green">Resolved</span>')+'</span></div>'; }).join('') : '<p class="mut small" style="margin-top:10px">No tickets yet.</p>')+'</div>'+
-  '<div class="glass panel"><h3>🔐 Security</h3>'+
-  '<p class="small mut">Admin access is unlocked for this session only. Password change: Settings → Admin Password.</p>'+
-  '<div class="rowflex"><button class="btn" onclick="showModule(\'settings\')">Go to Settings</button><button class="btn red" onclick="adminLogout()">🔒 Lock Admin Panel</button></div>'+
-  '<p class="tiny mut" style="margin-top:8px">Static edition: the password is checked inside this browser only and resets on refresh. Production admin security belongs on a server with hashed passwords.</p></div></div>'+
-  '<div class="glass panel"><h3>📜 Audit Logs</h3>'+(state.auditLogs.length? '<div class="tblwrap"><table><tr><th>Action</th><th>When</th></tr>'+state.auditLogs.slice(0,15).map(function(l){return '<tr><td>'+esc(l.action)+'</td><td class="small mut">'+esc(l.when)+'</td></tr>';}).join('')+'</table></div>' : '<div class="empty">No activity logged yet.</div>')+'</div>';
-}
 };
+
 
 /* ================= ACTIONS ================= */
 var lastVariant='Regular';
@@ -2920,6 +2889,7 @@ function addToCart(pid){
 }
 function chQty(i,d){ cart[i].qty+=d; if(cart[i].qty<=0) cart.splice(i,1); showModule('pos'); }
 function placeOrder(){
+  if(!onceGuard('placeOrder', 3000)) return;
   if(!cart.length){ toast('Cart is empty — add a product first.'); return; }
   var disc=parseFloat(document.getElementById('discInp').value)||0;
   var o=createOrder({items:cart.slice(), discountPct:disc, type:document.getElementById('ordType').value, table:document.getElementById('ordTable').value, source:'POS'});
@@ -3024,57 +2994,88 @@ function verifyPayment(ix){
   var o=state.orders.find(function(x){return x.num===p.order;}); if(o) refreshPayStatus(o);
   toast('Payment of '+fmt(p.amount)+' marked verified for '+p.order+'.'); showModule('payments');
 }
-/* ================= ADMIN ================= */
-function togglePwEye(){ var i=document.getElementById('adminPw'); if(i) i.type = i.type==='password'?'text':'password'; }
-function tryAdminLogin(){
-  var v=(document.getElementById('adminPw')||{}).value||'';
-  hashPw(v).then(function(h){
-    if(h===adminHash){ adminAuth=true; adminFails=0; logAudit('Admin panel unlocked'); toast('Welcome, Admin 🛡'); showModule('admin'); }
-    else { adminFails++; logAudit('Failed admin login attempt'); var c=document.getElementById('lockCard'); if(c){ c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); } var e=document.getElementById('adminErr'); if(e) e.textContent='Galat password. Dobara try karo. ('+adminFails+' failed attempt'+(adminFails>1?'s':'')+')'; }
+/* ================= THEME + DAY/NIGHT (persisted in localStorage) ================= */
+var cafeMode='night', cafeTheme='classic';
+try{ cafeMode=localStorage.getItem('cafeos-mode')||'night'; cafeTheme=localStorage.getItem('cafeos-theme')||'classic'; }catch(e){}
+function applyTheme(){
+  try{
+    document.documentElement.setAttribute('data-mode', cafeMode);
+    document.documentElement.setAttribute('data-theme', cafeTheme);
+    localStorage.setItem('cafeos-mode', cafeMode);
+    localStorage.setItem('cafeos-theme', cafeTheme);
+  }catch(e){
+    document.documentElement.setAttribute('data-mode', cafeMode);
+    document.documentElement.setAttribute('data-theme', cafeTheme);
+  }
+  var label = cafeMode==='day' ? '☀️ Day' : '🌙 Night';
+  var b1=document.getElementById('modeBtn'); if(b1) b1.textContent=label;
+  var b2=document.getElementById('modeBtnSide'); if(b2) b2.textContent=label;
+}
+function toggleMode(){ cafeMode = cafeMode==='day' ? 'night' : 'day'; applyTheme(); toast(cafeMode==='day'?'Day mode on ☀️':'Night mode on 🌙'); if(currentModule==='settings') showModule('settings'); }
+function setMode(m){ cafeMode=m; applyTheme(); toast(m==='day'?'Day mode on ☀️':'Night mode on 🌙'); if(currentModule==='settings') showModule('settings'); }
+function setTheme(t){ cafeTheme=t; applyTheme(); logAudit('Theme changed: '+t); toast('Theme lag gaya: '+t+' ✨'); if(currentModule==='settings') showModule('settings'); }
+function updateBizUI(){
+  var n=document.getElementById('bizNameSide'); if(n) n.textContent=state.biz.name;
+  var o=document.getElementById('bizOwnerSide'); if(o) o.textContent = state.biz.owner ? ('👤 '+state.biz.owner) : '';
+  var meta=document.getElementById('bizMetaSide'); if(meta) meta.textContent='Trial · Day '+state.plan.trialDay+' of 7 · '+state.plan.name+' plan';
+}
+function loadPersistedBiz(){
+  try{
+    var raw=localStorage.getItem('cafeos-biz'); if(!raw) return;
+    var saved=JSON.parse(raw); if(!saved || typeof saved!=='object') return;
+    for(var k in saved){ if(saved[k]!==undefined && saved[k]!==null) state.biz[k]=saved[k]; }
+  }catch(e){}
+}
+/* ================= RAZORPAY (TEST) — public Key ID only, NO secret in this page ================= */
+var RAZORPAY_TEST_KEY='rzp_test_UA5ZaTi7Kdzfwg';
+function payWithRazorpayTest(){
+  if(!onceGuard('razorpay', 5000)) return;
+  if(!cart.length){ toast('Cart is empty — add a product first.'); return; }
+  if(!window.Razorpay){
+    toast('Razorpay load nahi hua (offline ho sakta hai) — Cash / UPI se order karo.'); return;
+  }
+  var disc=parseFloat((document.getElementById('discInp')||{}).value)||0;
+  var o=createOrder({items:cart.slice(), discountPct:disc, type:(document.getElementById('ordType')||{}).value||'Dine-in', table:(document.getElementById('ordTable')||{}).value||'', source:'POS · Razorpay Test'});
+  var total=o.total; cart=[];
+  var rzp=new Razorpay({
+    key:RAZORPAY_TEST_KEY, amount:total, currency:'INR', name:state.biz.name,
+    description:'Order '+o.num+' (Test — no real money)',
+    prefill:{ name:(googleUser&&googleUser.displayName)||state.biz.owner||'', email:(googleUser&&googleUser.email)||state.biz.email||'', contact:state.biz.phone||'' },
+    theme:{ color:'#F12B3D' },
+    modal:{ ondismiss:function(){ toast('Razorpay band kar diya — order '+o.num+' Unpaid ke roop me Orders me hai.'); showModule('orders'); } },
+    handler:function(resp){
+      var pay={order:o.num, method:'Razorpay (Test)', amount:total, status:'Test — unverified', ref:(resp&&resp.razorpay_payment_id)||'', when:new Date()};
+      o.payments.push(pay); state.payments.unshift(pay); refreshPayStatus(o);
+      logAudit('Razorpay Test payment for '+o.num+' — '+fmt(total)+' (unverified, test mode)');
+      toast('Test payment mil gaya ✅ '+fmt(total)+' · Order '+o.num+' — abhi unverified hai, Payments me Mark Verified karo.');
+      showModule('orders'); openInvoice(o.id);
+    }
   });
+  rzp.on('payment.failed', function(){ toast('Razorpay test payment fail ho gaya — order '+o.num+' Unpaid hai, Cash/UPI se try karo.'); showModule('orders'); });
+  rzp.open();
 }
-function adminLogout(){ adminAuth=false; logAudit('Admin panel locked'); toast('Admin Panel locked 🔒'); showModule('overview'); }
-function changeAdminPass(){
-  var cur=(document.getElementById('pwCur')||{}).value||'', nw=(document.getElementById('pwNew')||{}).value||'';
-  if(nw.length<6){ toast('Naya password kam se kam 6 characters ka ho.'); return; }
-  hashPw(cur).then(function(h){
-    if(h!==adminHash){ toast('Current password galat hai.'); return; }
-    hashPw(nw).then(function(nh){ adminHash=nh; logAudit('Admin password changed'); toast('Admin password change ho gaya ✓ Ab naye password se login hoga.'); document.getElementById('pwCur').value=''; document.getElementById('pwNew').value=''; });
-  });
-}
-function adminSaveSub(){
-  var prices={Starter:299,Growth:699,Enterprise:1499};
-  var name=document.getElementById('adPlan').value;
-  state.plan={name:name, price:(state.plan.name===name?state.plan.price:prices[name]), trialDay:Math.min(7,Math.max(1,parseInt(document.getElementById('adTrial').value)||1))};
-  document.getElementById('bizMetaSide').textContent='Trial · Day '+state.plan.trialDay+' of 7 · '+state.plan.name+' plan';
-  logAudit('Admin set plan to '+name+', trial day '+state.plan.trialDay);
-  toast('Subscription updated: '+name+' plan, trial day '+state.plan.trialDay+'.'); showModule('admin');
-}
-function adminSavePlans(){
-  var g=parseInt(document.getElementById('adP2').value)||state.plan.price;
-  if(state.plan.name==='Growth') state.plan.price=g;
-  if(state.plan.name==='Starter') state.plan.price=parseInt(document.getElementById('adP1').value)||state.plan.price;
-  if(state.plan.name==='Enterprise') state.plan.price=parseInt(document.getElementById('adP3').value)||state.plan.price;
-  logAudit('Admin updated plan prices'); toast('Plan prices saved for this session.'); showModule('admin');
-}
-function addTicket(){ var s=document.getElementById('tkSub').value.trim(); if(!s){ toast('Ticket subject likho.'); return; } state.tickets.unshift({subject:s, status:'Open', when:new Date().toLocaleString('en-IN')}); logAudit('Support ticket raised: '+s); showModule('admin'); }
-function resolveTicket(ix){ state.tickets[ix].status='Resolved'; logAudit('Support ticket resolved: '+state.tickets[ix].subject); showModule('admin'); }
 function requestPlan(name, price){
   state.subRequests.unshift({plan:name, amount:P(price), status:'Pending verification — no payment taken yet', when:new Date().toLocaleString('en-IN')});
   toast('Request recorded for '+name+'. The plan activates only after a verified payment.'); showModule('subscription');
 }
 function saveSettings(){
+  if(!onceGuard('saveSettings', 2000)) return;
+  state.biz.owner=(document.getElementById('sOwner')||{}).value||state.biz.owner;
+  state.biz.ownerPhone=(document.getElementById('sOwnerPhone')||{}).value||state.biz.ownerPhone;
   state.biz.name=document.getElementById('sName').value||state.biz.name;
   state.biz.phone=document.getElementById('sPhone').value;
+  state.biz.email=(document.getElementById('sEmail')||{}).value||'';
   state.biz.address=document.getElementById('sAddr').value;
   state.biz.gstin=document.getElementById('sGst').value;
   state.biz.upi=document.getElementById('sUpi').value;
   state.biz.upiName=document.getElementById('sUpiName').value;
   state.biz.taxPct=parseFloat(document.getElementById('sTax').value)||0;
   state.biz.servicePct=parseFloat(document.getElementById('sSvc').value)||0;
-  document.getElementById('bizNameSide').textContent=state.biz.name;
-  logAudit('Settings saved — '+state.biz.name+', UPI '+state.biz.upi+', tax '+state.biz.taxPct+'%');
-  toast('Settings saved for this session. Bills and QRs now use the new values.');
+  try{ localStorage.setItem('cafeos-biz', JSON.stringify(state.biz)); }catch(e){}
+  updateBizUI();
+  logAudit('Settings saved — '+state.biz.name+', owner '+state.biz.owner+', UPI '+state.biz.upi+', tax '+state.biz.taxPct+'%');
+  toast('Owner details save ho gaye ✓ Bills, sidebar aur QRs me nayi details dikhengi.');
+  showModule('settings');
 }
 function exportCSV(){
   var rows=[['Order','Invoice','Type','Items','Subtotal','Tax','Total','Status','Payment']];
@@ -3340,6 +3341,12 @@ function updateGoogleUI(){
     if(b) b.textContent = 'Login with Google';
     if(u){ u.style.display='none'; u.textContent=''; }
   }
+  var gcard = document.getElementById('googleSettingsCard');
+  if(gcard){
+    gcard.innerHTML = googleUser
+      ? '<h3>👤 Google Account</h3><p class="small">Signed in as <b>'+esc(googleUser.displayName||'')+'</b><br><span class="mut">'+esc(googleUser.email||'')+'</span></p><button class="btn" onclick="googleLogout()">Sign out</button>'
+      : '<h3>👤 Google Account</h3><p class="small mut">Google se sign in karo — tumhara naam aur email yahan dikhega.</p><button class="btn red" onclick="googleLogin()">Sign in with Google</button>';
+  }
   var card = document.getElementById('googleAccountCard');
   if(card){
     card.innerHTML = googleUser
@@ -3348,6 +3355,7 @@ function updateGoogleUI(){
   }
 }
 function googleLogin(){
+  if(!onceGuard('googleLogin', 5000)) return;
   if(googleUser){ openApp('overview'); return; }
   if(!window.firebase || !firebase.auth){
     toast('Google login load nahi hua — internet check karke refresh karo.'); return;
@@ -3380,7 +3388,8 @@ try{
   if(window.firebase) firebase.auth().onAuthStateChanged(function(user){ googleUser=user; updateGoogleUI(); });
 }catch(e){ /* Firebase CDN blocked — login button will show the error on tap */ }
 
+loadPersistedBiz(); applyTheme(); updateBizUI();
 buildNav();
-if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ initReveal(); animateCounters(document); updateGoogleUI(); }); } else { initReveal(); animateCounters(document); updateGoogleUI(); }
+if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ initReveal(); animateCounters(document); updateGoogleUI(); applyTheme(); updateBizUI(); }); } else { initReveal(); animateCounters(document); updateGoogleUI(); applyTheme(); updateBizUI(); }
 window.addEventListener('load',function(){ forceReveal(); setTimeout(function(){ animateCounters(document.getElementById('landingView')); },150); });
 setTimeout(forceReveal,1800);
