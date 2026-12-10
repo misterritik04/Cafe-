@@ -2849,7 +2849,8 @@ settings: function(){
   var b=state.biz;
   var th = (typeof cafeTheme!=='undefined'?cafeTheme:'classic');
   var md = (typeof cafeMode!=='undefined'?cafeMode:'night');
-  function sw(name, label){ return '<button class="theme-swatch'+(th===name?' on':'')+'" data-theme="'+name+'" onclick="setTheme(\''+name+'\')">'+label+'</button>'; }
+  var THEME_IMG={classic:'assets/theme-classic.jpg',cinema:'assets/theme-movie.jpg',aqua:'assets/theme-water.jpg',latte:'assets/theme-latte.jpg',emerald:'assets/theme-emerald.jpg'};
+  function sw(name, label){ return '<button class="theme-swatch'+(th===name?' on':'')+'" data-theme="'+name+'" onclick="setTheme(\''+name+'\')"><img src="'+THEME_IMG[name]+'" alt="'+label+' theme preview"><span>'+label+'</span></button>'; }
   return head('Settings','Cafe Owner Details, look & feel, Google account aur payments — sab kuch yahin se.')+
   '<div class="glass panel"><h3>🏪 Cafe Owner Details</h3><p class="small mut">Ye details sidebar, bills/invoices aur QR codes par dikhti hain. Save karte hi turant lag jati hain aur is browser me save rehti hain.</p><div class="grid g2">'+
   '<div><label>Owner name</label><input id="sOwner" value="'+esc(b.owner||'')+'"></div>'+
@@ -3010,6 +3011,8 @@ function applyTheme(){
   var label = cafeMode==='day' ? '☀️ Day' : '🌙 Night';
   var b1=document.getElementById('modeBtn'); if(b1) b1.textContent=label;
   var b2=document.getElementById('modeBtnSide'); if(b2) b2.textContent=label;
+  var THEME_IMG={classic:'assets/theme-classic.jpg',cinema:'assets/theme-movie.jpg',aqua:'assets/theme-water.jpg',latte:'assets/theme-latte.jpg',emerald:'assets/theme-emerald.jpg'};
+  var hb=document.getElementById('themeHeroBg'); if(hb && THEME_IMG[cafeTheme]) hb.src=THEME_IMG[cafeTheme];
 }
 function toggleMode(){ cafeMode = cafeMode==='day' ? 'night' : 'day'; applyTheme(); toast(cafeMode==='day'?'Day mode on ☀️':'Night mode on 🌙'); if(currentModule==='settings') showModule('settings'); }
 function setMode(m){ cafeMode=m; applyTheme(); toast(m==='day'?'Day mode on ☀️':'Night mode on 🌙'); if(currentModule==='settings') showModule('settings'); }

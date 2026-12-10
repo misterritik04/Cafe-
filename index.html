@@ -31,13 +31,13 @@
     <div class="spacer"></div>
     <button class="btn ghost sm" id="langBtn" onclick="toggleLang()">EN / हिंदी</button>
     <button class="btn ghost sm" id="modeBtn" onclick="toggleMode()" title="Day / Night mode">🌙 Night</button>
-    <span id="googleUser" class="small" style="display:none;color:#d7d7dc"></span>
+    <span id="googleUser" class="small" style="display:none"></span>
     <button class="btn sm" id="loginBtn" onclick="googleLogin()">Login with Google</button>
     <button class="btn red sm" onclick="openApp('overview')">Get Started</button>
   </header>
 
   <div class="hero" id="top">
-    <div class="hero-bg" aria-hidden="true"><img src="assets/hero.webp" alt="" /></div>
+    <div class="hero-bg" aria-hidden="true"><img id="themeHeroBg" src="assets/theme-classic.jpg" alt="" /></div>
     <div class="fx" aria-hidden="true"><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span><span class="steam"></span><span class="steam"></span></div>
     <span class="chip">☕ Cafe Culture · All-in-One Cafe &amp; Restaurant SaaS · India</span>
     <h1><span data-en="Run Your Cafe." data-hi="अपना कैफ़े चलाएँ।">Run Your Cafe.</span><br><span class="glow" data-en="Master Every Detail." data-hi="हर डिटेल पर कंट्रोल।">Master Every Detail.</span></h1>
@@ -46,7 +46,7 @@
       <button class="btn red" style="flex:1" onclick="openApp('overview')">Start Free 7-Day Trial</button>
       <a class="btn" style="flex:1" href="#features">Explore Features</a>
     </div>
-    <p class="small" style="margin:14px auto 0;color:#d7d7dc">🏠 Welcome to <b>Cafe Culture</b> — MG Road, Sasaram · ab CafeOS par live</p>
+    <p class="small mut" style="margin:14px auto 0">🏠 Welcome to <b>Cafe Culture</b> — MG Road, Sasaram · ab CafeOS par live</p>
     <div class="hero-stats">
       <div class="glass hero-stat"><b><span class="count-num" data-count="22">0</span></b><span>Live Modules</span></div>
       <div class="glass hero-stat"><b><span class="count-num" data-count="7">0</span> Days</b><span>Free Trial</span></div>
@@ -125,7 +125,7 @@
   </section>
 
   <footer>
-    <span><b style="color:#fff">Cafe Culture</b> runs on <b style="color:#fff">CafeOS</b> — Your Entire Cafe. One Intelligent System.</span>
+    <span><b>Cafe Culture</b> runs on <b>CafeOS</b> — Your Entire Cafe. One Intelligent System.</span>
     <span class="spacer"></span>
     <span>Static public edition: everything runs in this browser session. Entries are not saved to a server, so a refresh resets the workspace.</span>
   </footer>
