@@ -1,0 +1,34 @@
+{
+  "exportedAt": "2026-12-09T09:24:52.787Z",
+  "signedIn": true,
+  "email": "shop@fixpay.demo",
+  "merchantName": "Fix Pay Demo Shop",
+  "upiId": "demo@upi",
+  "voiceEnabled": true,
+  "planLabel": "7-day Free Trial",
+  "planExpiry": 1797412679481,
+  "consents": {
+    "age18Confirmed": true,
+    "termsAccepted": true,
+    "privacyAccepted": true,
+    "policyVersion": "2026.12",
+    "acceptedAt": 1796807884006
+  },
+  "bills": [
+    {
+      "id": "b1",
+      "note": "Tea & Snacks",
+      "amount": 120,
+      "status": "pending",
+      "at": 1796807759481
+    },
+    {
+      "id": "b2",
+      "note": "Counter Bill",
+      "amount": 450,
+      "status": "received",
+      "at": 1796806079481
+    }
+  ],
+  "payments": []
+}
