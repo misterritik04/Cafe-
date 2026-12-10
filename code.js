@@ -2431,7 +2431,7 @@ var MODULES=[
 var currentModule='overview';
 function buildNav(){
   document.getElementById('sideNav').innerHTML = MODULES.map(function(m){
-    return '<button class="navbtn'+(m[0]===currentModule?' on':'')+'" onclick="showModule(\''+m[0]+'\')"><span>'+m[2]+'</span>'+m[1]+'</button>';
+    return '<button class="navbtn'+(m[0]===currentModule?' on':'')+'" onclick="showModule(\''+m[0]+'\')"><span>'+m[2]+'</span><span class="nl">'+m[1]+'</span></button>';
   }).join('');
   document.querySelectorAll('#mobileBar button[data-mod]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-mod')===currentModule); });
   var mg=document.getElementById('moreGrid');

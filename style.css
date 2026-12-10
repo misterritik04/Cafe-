@@ -153,8 +153,8 @@ section.blk .sub{color:var(--mut);max-width:620px;line-height:1.6;margin:0 0 26p
 footer{max-width:1240px;margin:60px auto 0;padding:26px 22px 40px;border-top:1px solid rgba(255,255,255,.07);color:var(--mut);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
 /* ---------- APP ---------- */
 #appView{display:none}
-.appwrap{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
-.side{border-right:1px solid rgba(255,255,255,.08);padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface)}
+.appwrap{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh;width:100%;background:var(--bg)}
+.side{border-right:1px solid rgba(255,255,255,.08);padding:18px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;background:var(--surface)}
 .side .biz{padding:6px 10px 14px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:12px}
 .side .biz .logo{flex:none;white-space:nowrap}
 .side .biz .biz-info{margin-top:10px;min-width:0}
@@ -163,11 +163,15 @@ footer{max-width:1240px;margin:60px auto 0;padding:26px 22px 40px;border-top:1px
 .side .biz .biz-actions{display:flex;gap:8px;margin-top:10px}
 .side .biz .biz-actions .btn{flex:1;min-width:0;white-space:nowrap}
 .side .biz #bizOwnerSide{margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:var(--mut);padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;background:transparent;border:0;color:var(--mut);padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
 .navbtn:hover{color:#fff;background:rgba(255,255,255,.05)}
 .navbtn.on{background:var(--red-dim);color:#fff;box-shadow:inset 2px 0 0 var(--red)}
 .navbtn svg{flex:none}
-.main{padding:22px;max-width:1180px;width:100%;margin:0 auto;min-width:0}
+.navbtn>span:first-child{flex:none;font-size:16px;line-height:1}
+.navbtn .nl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{padding:28px 32px 0;max-width:none;width:100%;margin:0;min-width:0;min-height:100vh;display:flex;flex-direction:column}
+.main>*{min-width:0}
+.main::after{content:"Cafe Culture  •  CafeOS Live  —  22 modules · POS · Kitchen · QR · Payments · Analytics";display:block;margin-top:auto;padding:20px 0 24px;border-top:1px solid var(--border);color:var(--mut);font-size:12.5px;font-weight:600}
 .appwrap>*{min-width:0}
 .panel{min-width:0}
 .main h2{margin:2px 0 4px;font-size:24px}
@@ -183,8 +187,8 @@ td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:
 .tblwrap{overflow-x:auto}
 .rowflex{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 .rowflex>*{flex:1;min-width:130px}
-.posgrid{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start}
-.prodgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.posgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.prodgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .prod{padding:12px;cursor:pointer;text-align:left;color:var(--txt);width:100%}
 .prod:hover{border-color:rgba(var(--accent-rgb),.6)}
 .prod .em{font-size:26px}
@@ -427,4 +431,30 @@ html[data-mode="day"] .bokeh::before{opacity:.09}
   body *{visibility:hidden}
   #printArea,#printArea *{visibility:visible}
   #printArea{position:absolute;inset:0;background:#fff}
+}
+
+/* ===== DESKTOP FULL-SCREEN LAYOUT (>900px) — sidebar 280px, main fills viewport, no empty black bottom ===== */
+@media(min-width:901px){
+  html,body{min-height:100%}
+  body{background:var(--bg)}
+  .appwrap{grid-template-columns:280px minmax(0,1fr)}
+  .side{width:280px;padding:20px 16px}
+  .side .biz{padding:6px 8px 14px}
+  .side .biz .logo{font-size:18px}
+  .side .biz .biz-info b{font-size:16px}
+  .side .biz .biz-actions .btn{padding:8px 10px;font-size:13px}
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .navbtn{padding:11px 12px;font-size:14px}
+  .main{padding:28px 32px 0}
+  /* POS: products fill the left, bill sticks on the right while scrolling */
+  .posgrid{grid-template-columns:minmax(0,1fr) 380px;gap:18px}
+  .posgrid>.panel{position:sticky;top:22px;max-height:calc(100vh - 44px);overflow-y:auto}
+  .prodgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .prodimg{height:110px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+}
+@media(min-width:1400px){
+  .main{padding:32px 44px 0}
+  .prodgrid{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}
+  .posgrid{grid-template-columns:minmax(0,1fr) 400px}
 }
