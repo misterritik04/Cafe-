@@ -2361,7 +2361,7 @@ function tableStatus(n){ var o=state.orders.find(function(x){return x.table===n 
 function todaySales(){ return state.orders.filter(function(o){return o.status!=='Cancelled';}).reduce(function(s,o){return s+o.total;},0); }
 var __toastTimer=null;
 function hideToast(){ var t=document.getElementById('toast'); if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } if(t) t.classList.remove('show'); }
-function toast(msg){ var t=document.getElementById('toast'); if(!t) return; if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } t.textContent=msg; t.classList.add('show'); __toastTimer=setTimeout(function(){ __toastTimer=null; t.classList.remove('show'); },2600); }
+function toast(msg){ var t=document.getElementById('toast'); if(!t) return; if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } t.textContent=msg; t.classList.add('show'); __toastTimer=setTimeout(function(){ __toastTimer=null; t.classList.remove('show'); },1000); }
 /* Rate-limit guard: double-click / repeated submit rokta hai (client-side throttling) */
 var __actionLock={};
 function onceGuard(key, ms){ var now=Date.now(), wait=ms||3000; if(__actionLock[key] && (now-__actionLock[key])<wait){ toast('Thoda rukho — pehli request chal rahi hai.'); return false; } __actionLock[key]=now; return true; }
