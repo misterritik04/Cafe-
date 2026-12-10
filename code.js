@@ -2666,8 +2666,8 @@ pos: function(){
     '<div class="rowflex" style="margin-top:8px"><div><label>Split: method 2 (optional)</label><select id="payM2"><option value="">—</option><option>Cash</option><option>UPI</option><option>Card</option></select></div>'+
     '<div><label>Amount 2 (₹)</label><input id="payA2" type="number" min="0"></div></div>'+
     '<p class="tiny mut">UPI payments are recorded as <b>Pending verification</b> — verify them later in Payments. Cash/card are recorded as received.</p>'+
-    '<div class="rowflex"><button class="btn red" onclick="placeOrder()">Place Order → Kitchen</button><button class="btn" onclick="payWithRazorpayTest()">💳 Pay with Razorpay (Test)</button><button class="btn" onclick="cart=[];toast(\'Cart cleared / order held in memory cleared.\');showModule(\'pos\')">Clear</button></div>'+
-    '<p class="tiny mut" style="margin-top:8px">💳 Razorpay (Test) — test payment, koi real money nahi kat-ta. Agar Razorpay load na ho to Cash / UPI se order karo.</p>'+
+    '<div class="rowflex"><button class="btn red" onclick="placeOrder()">Place Order → Kitchen</button><button class="btn" onclick="payWithRazorpayTest()">💳 Pay with Razorpay (Test)</button><button class="btn" onclick="payWithPhonePe()">📱 Pay with PhonePe (UPI)</button><button class="btn" onclick="cart=[];toast(\'Cart cleared / order held in memory cleared.\');showModule(\'pos\')">Clear</button></div>'+
+    '<p class="tiny mut" style="margin-top:8px">💳 Razorpay (Test) — test payment, koi real money nahi kat-ta. 📱 PhonePe (UPI) — cafe ke UPI ID par PhonePe app se pay karo, amount pehle se bhara hoga; payment hone ke baad Payments me Mark Verified karo. Agar Razorpay load na ho to Cash / UPI se order karo.</p>'+
   '</div></div>';
 },
 /* ---- Orders ---- */
@@ -2833,7 +2833,7 @@ branches: function(){
 },
 /* ---- Payments ---- */
 payments: function(){
-  if(!state.payments.length) return head('Payment Management','Every recorded payment with method, status and reference.')+'<div class="empty">No payments recorded yet. Place a POS order to record one.</div><div class="glass panel"><h3>💳 Payment methods</h3><p class="small">Cash, UPI, Card aur split payments POS se record hote hain. UPI “Pending verification” rehta hai jab tak bank app me confirm na karo. <b>Pay with Razorpay (Test)</b> bhi POS me hai — test payment, koi real money nahi.</p></div>';
+  if(!state.payments.length) return head('Payment Management','Every recorded payment with method, status and reference.')+'<div class="empty">No payments recorded yet. Place a POS order to record one.</div><div class="glass panel"><h3>💳 Payment methods</h3><p class="small">Cash, UPI, Card aur split payments POS se record hote hain. UPI “Pending verification” rehta hai jab tak bank app me confirm na karo. <b>Pay with Razorpay (Test)</b> bhi POS me hai — test payment, koi real money nahi. <b>Pay with PhonePe (UPI)</b> se customer PhonePe app me cafe ke UPI ID par pay karta hai — amount pehle se bhara hota hai; payment bhi “Pending verification” rehti hai jab tak PhonePe app me confirm karke yahan Mark Verified na karo.</p><p class="tiny mut">PhonePe ka full Payment Gateway (online PG, merchant dashboard) is static site me nahi hai — uske liye PhonePe merchant account + backend server chahiye hota hai, jahan merchantId/saltKey (secret) server par rehta hai. Secret kabhi web page me nahi dala jata.</p></div>';
   return head('Payment Management','UPI stays “Pending verification” until you confirm it in your bank app and mark it verified here.')+
   '<div class="glass panel"><div class="tblwrap"><table><tr><th>Order</th><th>Method</th><th>Amount</th><th>Status</th><th>Reference</th><th></th></tr>'+
   state.payments.map(function(p,ix){ return '<tr><td class="mono">'+p.order+'</td><td>'+p.method+'</td><td>'+fmt(p.amount)+'</td><td><span class="tag '+(p.status==='Verified'?'green':'amber')+'">'+p.status+'</span></td><td class="tiny mut">'+esc(p.ref||'—')+'</td><td>'+(p.status!=='Verified'?'<button class="btn sm red" onclick="verifyPayment('+ix+')">Mark Verified ✓</button>':'')+'</td></tr>'; }).join('')+'</table></div></div>';
@@ -2874,7 +2874,7 @@ settings: function(){
   sw('classic','☕ Classic')+sw('cinema','🎬 Movie')+sw('aqua','🌊 Water')+sw('latte','🥛 Latte')+sw('emerald','💚 Emerald')+
   '</div><p class="small mut">Classic: deep black + glowing red · Movie: cinematic amber/gold · Water: deep blue-teal · Latte: warm cream/brown · Emerald: fresh green. Theme aur Day/Night dono is browser me save rehte hain.</p></div>'+
   '<div class="glass panel" id="googleSettingsCard"><h3>👤 Google Account</h3><p class="small mut">Google se sign in karo — tumhara naam aur email yahan dikhega.</p><button class="btn red" onclick="googleLogin()">Sign in with Google</button></div>'+
-  '<div class="glass panel"><h3>💳 Payment Gateway — Razorpay (Test)</h3><p class="small">POS me <b>Pay with Razorpay (Test)</b> se test payment le sakte ho — koi real money nahi kat-ta. UPI/Cash/Card aur split payments waise hi chalte hain, UPI “Pending verification” rehta hai jab tak bank app me confirm na karo.</p><p class="tiny mut">Test Key ID public hai; koi secret key is page me nahi hai — secret sirf server par rakha jata hai.</p></div>';
+  '<div class="glass panel"><h3>💳 Payment Gateway — Razorpay (Test) + PhonePe (UPI)</h3><p class="small">POS me <b>Pay with Razorpay (Test)</b> se test payment le sakte ho — koi real money nahi kat-ta. <b>Pay with PhonePe (UPI)</b> se customer ke phone par PhonePe app khul jati hai, amount pehle se bhara hota hai, aur wo cafe ke UPI ID par pay karta hai — iske liye Settings me UPI ID set hona chahiye. UPI/Cash/Card aur split payments waise hi chalte hain, UPI “Pending verification” rehta hai jab tak bank app me confirm na karo.</p><p class="tiny mut">Test Key ID public hai; koi secret key is page me nahi hai — secret sirf server par rakha jata hai. PhonePe ka full Payment Gateway (merchant dashboard, online PG) is static site me nahi hai — uske liye PhonePe merchant account + backend server chahiye, jahan merchantId/saltKey server par rehte hain.</p></div>';
 },
 };
 
@@ -3080,6 +3080,43 @@ function payWithRazorpayTest(){
     /* Checkout could not open (blocked iframe / CSP / browser) — never leave a blank overlay: go back to Orders where the Unpaid order is visible. */
     toast('Razorpay popup khul nahi paya — order '+o.num+' Orders me Unpaid hai, Cash/UPI se pay karo.');
     showModule('orders');
+  }
+}
+/* ================= PHONEPE (UPI) — no gateway, no secret, no merchantId =================
+   PhonePe Payment Gateway (online PG) needs a merchantId + saltKey (secret) + a
+   server that signs requests — a static site has no server, so a secret must
+   NEVER go in this page or in Git. This button uses the safe client-side
+   option instead: a UPI deep link to the cafe's own UPI ID (Settings >
+   Owner Details). The phone opens PhonePe (or any UPI app) with the amount
+   pre-filled; the customer pays there. A deep link / QR scan alone never
+   marks a bill paid — the payment stays "Pending verification" until the
+   owner confirms it in the PhonePe app and taps Mark Verified in Payments. */
+function payWithPhonePe(){
+  if(!onceGuard('phonepe', 5000)) return;
+  if(!cart.length){ toast('Cart is empty — add a product first.'); return; }
+  var upiId=(state.biz.upi||'').trim();
+  if(!upiId){
+    toast('Pehle Settings me UPI ID daalo — bina UPI ID ke PhonePe payment nahi ho payega.');
+    showModule('settings');
+    return;
+  }
+  var disc=parseFloat((document.getElementById('discInp')||{}).value)||0;
+  var o=createOrder({items:cart.slice(), discountPct:disc, type:(document.getElementById('ordType')||{}).value||'Dine-in', table:(document.getElementById('ordTable')||{}).value||'', source:'POS · PhonePe (UPI)'});
+  var total=o.total; cart=[];
+  var pay={order:o.num, method:'PhonePe (UPI)', amount:total, status:'Pending verification', ref:o.num, when:new Date()};
+  o.payments.push(pay); state.payments.unshift(pay); refreshPayStatus(o);
+  logAudit('PhonePe (UPI) payment link opened for '+o.num+' — '+fmt(total)+' (pending verification)');
+  var upiLink=upiString(total, o.num);
+  var isPhone=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'') || ('ontouchstart' in window);
+  showModule('orders'); openInvoice(o.id);
+  if(isPhone){
+    toast('PhonePe khul raha hai — '+fmt(total)+' pehle se bhara hoga. Pay karke wapas aao, phir Payments me Mark Verified karo.');
+    setTimeout(function(){ window.location.href=upiLink; }, 900);
+  } else {
+    /* Desktop: no UPI app to open — show the invoice QR to scan, and copy the
+       UPI link silently (copyText would overwrite this instruction toast). */
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(upiLink); }
+    toast('Desktop par ho — invoice ka QR PhonePe se scan karo. UPI link copy ho gaya hai, phone par paste karke bhi khol sakte ho.');
   }
 }
 function requestPlan(name, price){
