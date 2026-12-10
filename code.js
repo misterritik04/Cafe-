@@ -3183,6 +3183,23 @@ function startVoiceOrder(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast('Voice is browser me supported nahi hai — type karke add karo. (Chrome / Edge me try karo)'); return; }
   if(__voiceRec){ try{ __voiceRec.stop(); }catch(e){} __voiceRec=null; return; }
+  /* Pehle mic permission maango — bina iske Chrome me prompt hi nahi aata aur voice chupchaap fail ho jata hai */
+  function beginRec(){
+    try{ startVoiceRec(SR); }catch(e){ __voiceRec=null; toast('Voice start nahi hua — type karke add karo.'); }
+  }
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    toast('Mic permission maang raha hoon — Allow dabao…');
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      beginRec();
+    }).catch(function(err){
+      toast('Mic permission nahi mili — Chrome me address bar ke lock icon → Site settings → Microphone → Allow karo, phir dobara try karo.');
+    });
+    return;
+  }
+  beginRec();
+}
+function startVoiceRec(SR){
   try{
     var rec=new SR(); __voiceRec=rec;
     rec.lang='hi-IN'; rec.interimResults=false; rec.maxAlternatives=3; rec.continuous=false;
@@ -3203,7 +3220,8 @@ function startVoiceOrder(){
       showModule('pos');
     };
     rec.onerror=function(ev){
-      toast('Voice sun nahi paya ('+(ev.error||'error')+') — phir se try karo ya type karke add karo.');
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ toast('Mic permission Block hai — Chrome me lock icon → Site settings → Microphone → Allow karo, phir dobara try karo.'); }
+      else { toast('Voice sun nahi paya ('+(ev.error||'error')+') — phir se try karo ya type karke add karo.'); }
       __voiceRec=null; showModule('pos');
     };
     rec.onend=function(){ __voiceRec=null; var b=document.getElementById('voiceBtn'); if(b){ b.classList.remove('listening'); } };
