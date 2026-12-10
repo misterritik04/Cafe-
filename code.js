@@ -2498,6 +2498,7 @@ function showModule(id){
   M.classList.remove('main-anim'); void M.offsetWidth; M.classList.add('main-anim');
   if(id==='qr'){ afterQR(); setTimeout(function(){ drawCustomQR(); initTableLinkQR(); },60); }
   if(id==='menu') afterMenu();
+  if(typeof updateGoogleUI==='function') setTimeout(updateGoogleUI, 10);
   setTimeout(function(){ animateCounters(M); },30);
   window.scrollTo(0,0);
 }
@@ -2625,6 +2626,7 @@ overview: function(){
   }).join('') || '<p class="mut small">No sales yet — place your first POS order.</p>';
   var recent = state.orders.slice(0,5).map(function(o){ return '<tr><td class="mono">'+o.num+'</td><td>'+esc(o.type)+'</td><td>'+o.items.reduce(function(s,i){return s+i.qty;},0)+' items</td><td>'+fmt(o.total)+'</td><td><span class="tag '+(o.status==='Completed'?'green':o.status==='Cancelled'?'red':'amber')+'">'+o.status+'</span></td></tr>'; }).join('');
   return head('Overview','Live numbers from your orders, payments and stock in this session.')+
+  '<div class="glass panel" id="googleAccountCard"><h3>👤 Google Account</h3><p class="small mut">Google se sign in karo — tumhara naam aur email yahan dikhega.</p><button class="btn red" onclick="googleLogin()">Sign in with Google</button></div>'+
   '<div class="kpis">'+
     '<div class="glass kpi"><div class="l">TODAY\'S SALES</div><div class="v count-num" data-count="'+(todaySales()/100)+'" data-money="1">₹0</div></div>'+
     '<div class="glass kpi"><div class="l">TOTAL ORDERS</div><div class="v count-num" data-count="'+state.orders.filter(function(o){return o.status!=='Cancelled';}).length+'">0</div></div>'+
@@ -3314,7 +3316,71 @@ function dlTableLinkQR(){
   if(m) m.addEventListener('click', function(ev){ if(ev.target===m){ if(id==='editorModal') closeEditor(); else closeModal(id); } });
 });
 
+/* ================= GOOGLE LOGIN (Firebase Auth, project cafe-9baca) =================
+   Firebase web apiKey is a public client config (not a secret). Google sign-in
+   needs this domain in Firebase Console > Authentication > Settings >
+   Authorized domains: bestforcafe.vercel.app (and bestforcafe.in). */
+var googleUser = null;
+var firebaseConfig = {
+  apiKey: "AIzaSyBZbNsCvjNKTi0opKwKzdcd2xXDR3NxLzE",
+  authDomain: "cafe-9baca.firebaseapp.com",
+  projectId: "cafe-9baca",
+  storageBucket: "cafe-9baca.firebasestorage.app",
+  messagingSenderId: "432718958543",
+  appId: "1:432718958543:web:3fcc24ef14cbfe63b4ccba",
+  measurementId: "G-61MKL28P0S"
+};
+function updateGoogleUI(){
+  var b = document.getElementById('loginBtn');
+  var u = document.getElementById('googleUser');
+  if(googleUser){
+    if(b) b.textContent = '👤 ' + (googleUser.displayName || googleUser.email || 'My Account');
+    if(u){ u.style.display=''; u.textContent = googleUser.email || ''; }
+  } else {
+    if(b) b.textContent = 'Login with Google';
+    if(u){ u.style.display='none'; u.textContent=''; }
+  }
+  var card = document.getElementById('googleAccountCard');
+  if(card){
+    card.innerHTML = googleUser
+      ? '<h3>👤 Google Account</h3><p class="small">Signed in as <b>'+esc(googleUser.displayName||'')+'</b><br><span class="mut">'+esc(googleUser.email||'')+'</span></p><button class="btn" onclick="googleLogout()">Sign out</button>'
+      : '<h3>👤 Google Account</h3><p class="small mut">Google se sign in karo — tumhara naam aur email yahan dikhega.</p><button class="btn red" onclick="googleLogin()">Sign in with Google</button>';
+  }
+}
+function googleLogin(){
+  if(googleUser){ openApp('overview'); return; }
+  if(!window.firebase || !firebase.auth){
+    toast('Google login load nahi hua — internet check karke refresh karo.'); return;
+  }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  }catch(e){ /* already initialised */ }
+  var provider = new firebase.auth.GoogleAuthProvider();
+  firebase.auth().signInWithPopup(provider).then(function(result){
+    googleUser = result.user;
+    logAudit('Google login: ' + (googleUser.email||''));
+    toast('Welcome, ' + (googleUser.displayName||googleUser.email) + ' 👋');
+    updateGoogleUI();
+    openApp('overview');
+  }).catch(function(err){
+    var msg = err && err.code==='auth/unauthorized-domain'
+      ? 'Is domain ko Firebase Authorized domains me add karo: bestforcafe.vercel.app'
+      : (err && err.message) ? err.message : 'Google login fail ho gaya.';
+    toast(msg); alert(msg);
+  });
+}
+function googleLogout(){
+  if(!window.firebase || !firebase.auth || !firebase.apps.length){ googleUser=null; updateGoogleUI(); return; }
+  firebase.auth().signOut().then(function(){
+    googleUser=null; logAudit('Google sign out'); toast('Signed out.'); updateGoogleUI(); showModule('overview');
+  });
+}
+try{
+  if(window.firebase && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  if(window.firebase) firebase.auth().onAuthStateChanged(function(user){ googleUser=user; updateGoogleUI(); });
+}catch(e){ /* Firebase CDN blocked — login button will show the error on tap */ }
+
 buildNav();
-if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ initReveal(); animateCounters(document); }); } else { initReveal(); animateCounters(document); }
+if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ initReveal(); animateCounters(document); updateGoogleUI(); }); } else { initReveal(); animateCounters(document); updateGoogleUI(); }
 window.addEventListener('load',function(){ forceReveal(); setTimeout(function(){ animateCounters(document.getElementById('landingView')); },150); });
 setTimeout(forceReveal,1800);

@@ -13,6 +13,8 @@
 
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.json">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <meta name="theme-color" content="#F12B3D">
 </head>
 <body>
@@ -27,7 +29,8 @@
     <div class="spacer"></div>
     <button class="btn ghost sm" id="langBtn" onclick="toggleLang()">EN / हिंदी</button>
     <button class="btn sm" onclick="openApp('admin')">🔐 Admin</button>
-    <button class="btn sm" id="loginBtn" onclick="openApp('overview')">Login</button>
+    <span id="googleUser" class="small" style="display:none;color:#d7d7dc"></span>
+    <button class="btn sm" id="loginBtn" onclick="googleLogin()">Login with Google</button>
     <button class="btn red sm" onclick="openApp('overview')">Get Started</button>
   </header>
 
