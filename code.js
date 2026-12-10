@@ -2501,6 +2501,7 @@ function showModule(id){
   M.classList.remove('main-anim'); void M.offsetWidth; M.classList.add('main-anim');
   if(id==='qr'){ afterQR(); setTimeout(function(){ drawCustomQR(); initTableLinkQR(); },60); }
   if(id==='menu') afterMenu();
+  if(typeof startTimerTick==='function') startTimerTick();
   if(typeof updateGoogleUI==='function') setTimeout(updateGoogleUI, 10);
   setTimeout(function(){ animateCounters(M); },30);
   window.scrollTo(0,0);
@@ -2647,6 +2648,8 @@ pos: function(){
   var t = calcTotals(cart, parseFloat((document.getElementById('discInp')||{}).value)||0);
   return head('POS & Billing','Search, tap to add, configure tax in Settings. Money is calculated in paise.')+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+cats.map(function(c){ return '<button class="chip'+(c===posFilter?' on':'')+'" onclick="posFilter=\''+c+'\';showModule(\'pos\')">'+c+'</button>'; }).join('')+'</div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn red" id="voiceBtn" onclick="startVoiceOrder()">🎙️ Voice Order</button><button class="btn" onclick="repeatLastOrder()">🔁 Repeat Last Order</button><button class="btn" onclick="addBestseller()">⭐ Bestseller: '+esc((bestsellerProduct()||{}).name||'Cappuccino')+'</button></div>'+
+  '<p class="tiny mut" style="margin:-4px 0 12px">🎙️ Voice: bolo "do cappuccino" ya "ek masala tea" — bolte hi bill me add ho jayega. 🔁 Repeat: pichhla order ek tap me wapas.</p>'+
   '<div class="posgrid"><div class="prodgrid">'+
     prods.map(function(p){ return '<button class="glass prod" onclick="addToCart(\''+p.id+'\')">'+prodImgHTML(p,'prodimg')+'<span class="em">'+p.emoji+'</span><b>'+esc(p.name)+'</b><span>'+(p.veg?'🟢 Veg':'🔴 Non-veg')+' · '+fmt(P(p.base))+'</span></button>'; }).join('')+
   '</div>'+
@@ -2673,10 +2676,10 @@ pos: function(){
 /* ---- Orders ---- */
 orders: function(){
   if(!state.orders.length) return head('Orders','Every order from POS and QR menu lands here.')+'<div class="empty">No orders yet.</div>';
-  return head('Orders','Search, track status, record payments, print invoices with dynamic bill QR.')+
-  '<div class="glass panel"><div class="tblwrap"><table><tr><th>Order</th><th>Source</th><th>Type / Table</th><th>Items</th><th>Total</th><th>Status</th><th>Payment</th><th>Actions</th></tr>'+
-  state.orders.map(function(o){ return '<tr><td class="mono">'+o.num+'<br><span class="tiny mut">'+o.inv+'</span></td><td>'+o.source+'</td><td>'+esc(o.type)+(o.table?' · '+esc(o.table):'')+'</td><td>'+o.items.map(function(i){return esc(i.name)+' ×'+i.qty;}).join(', ')+'</td><td><b>'+fmt(o.total)+'</b></td><td><span class="tag '+(o.status==='Completed'?'green':o.status==='Cancelled'?'red':'amber')+'">'+o.status+'</span></td><td><span class="tag '+(o.payStatus==='Paid'?'green':o.payStatus==='Unpaid'?'grey':'amber')+'">'+o.payStatus+'</span></td>'+
-  '<td style="white-space:nowrap"><button class="btn sm" onclick="openInvoice(\''+o.id+'\')">Invoice + QR</button> '+(o.status!=='Completed'&&o.status!=='Cancelled'?'<button class="btn sm red" onclick="completeOrder(\''+o.id+'\')">Complete</button> <button class="btn sm" onclick="cancelOrder(\''+o.id+'\')">Cancel</button>':'')+'</td></tr>'; }).join('')+
+  return head('Orders','Search, track status, record payments, print invoices with dynamic bill QR. ⏱ Timer har second update hota hai — 10 minute se purana order LATE ho jata hai.')+
+  '<div class="glass panel"><div class="tblwrap"><table><tr><th>Order</th><th>Source</th><th>Type / Table</th><th>Items</th><th>Total</th><th>⏱ Age</th><th>Status</th><th>Payment</th><th>Actions</th></tr>'+
+  state.orders.map(function(o){ return '<tr><td class="mono">'+o.num+'<br><span class="tiny mut">'+o.inv+'</span></td><td>'+o.source+'</td><td>'+esc(o.type)+(o.table?' · '+esc(o.table):'')+'</td><td>'+o.items.map(function(i){return esc(i.name)+' ×'+i.qty;}).join(', ')+'</td><td><b>'+fmt(o.total)+'</b></td><td><span class="ord-timer" data-when="'+orderAgeMs(o)+'">⏱ '+orderAgeText(orderAgeMs(o))+'</span></td><td><span class="tag '+(o.status==='Completed'?'green':o.status==='Cancelled'?'red':'amber')+'">'+o.status+'</span></td><td><span class="tag '+(o.payStatus==='Paid'?'green':o.payStatus==='Unpaid'?'grey':'amber')+'">'+o.payStatus+'</span></td>'+
+  '<td style="white-space:nowrap"><button class="btn sm" onclick="openInvoice(\''+o.id+'\')">Invoice + QR</button> <button class="btn sm" onclick="sendBillWhatsApp(\''+o.id+'\')">💬 WhatsApp</button> '+(o.status!=='Completed'&&o.status!=='Cancelled'?'<button class="btn sm red" onclick="completeOrder(\''+o.id+'\')">Complete</button> <button class="btn sm" onclick="cancelOrder(\''+o.id+'\')">Cancel</button>':'')+'</td></tr>'; }).join('')+
   '</table></div></div>';
 },
 /* ---- Kitchen ---- */
@@ -2685,10 +2688,11 @@ kitchen: function(){
   if(!act.length) return head('Kitchen Display','Live order cards for the kitchen team.')+'<div class="empty">No active kitchen orders. New POS / menu orders appear here instantly.</div>';
   var nxt={'New':'Accepted','Accepted':'Preparing','Preparing':'Ready','Ready':'Served'};
   var lbl={'New':'Accept','Accepted':'Start Preparing','Preparing':'Mark Ready','Ready':'Serve'};
-  return head('Kitchen Display','Accept → Preparing → Ready → Served. Timers show order age.')+
-  '<div class="kds">'+act.map(function(o){ var mins=Math.max(0,Math.round((Date.now()-o.when.getTime())/60000));
-    return '<div class="glass kcard"><div style="display:flex;justify-content:space-between"><b class="mono">'+o.num+'</b><span class="tag amber">'+o.status+'</span></div>'+
-    '<p class="tiny mut" style="margin:4px 0">'+esc(o.type)+(o.table?' · Table '+esc(o.table):'')+' · '+mins+' min ago · Station: '+(o.items[0]&&o.items[0].cat==='Bakery'?'Bakery':'Main Kitchen / Coffee')+'</p><ul>'+
+  return head('Kitchen Display','Accept → Preparing → Ready → Served. ⏱ Timer har second live update hota hai — 10 minute se purana order LATE (laal) ho jata hai.')+
+  '<div class="kds">'+act.map(function(o){ var ageMs=Date.now()-orderAgeMs(o); var late=ageMs>=10*60*1000;
+    return '<div class="glass kcard'+(late?' late':'')+'"><div style="display:flex;justify-content:space-between"><b class="mono">'+o.num+'</b><span class="tag amber">'+o.status+'</span></div>'+
+    '<p style="margin:6px 0"><span class="ord-timer'+(late?' late':'')+'" data-when="'+orderAgeMs(o)+'">⏱ '+orderAgeText(orderAgeMs(o))+(late?' · LATE':'')+'</span>'+(late?' <span class="tag red">Late — 10m+</span>':'')+'</p>'+
+    '<p class="tiny mut" style="margin:4px 0">'+esc(o.type)+(o.table?' · Table '+esc(o.table):'')+' · Station: '+(o.items[0]&&o.items[0].cat==='Bakery'?'Bakery':'Main Kitchen / Coffee')+'</p><ul>'+
     o.items.map(function(i){return '<li>'+esc(i.name)+(i.variant?' ('+esc(i.variant)+')':'')+' × '+i.qty+'</li>';}).join('')+'</ul>'+
     '<button class="btn red sm" style="width:100%" onclick="setStatus(\''+o.id+'\',\''+nxt[o.status]+'\')">'+lbl[o.status]+'</button></div>'; }).join('')+'</div>';
 },
@@ -3118,6 +3122,167 @@ function payWithPhonePe(){
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(upiLink); }
     toast('Desktop par ho — invoice ka QR PhonePe se scan karo. UPI link copy ho gaya hai, phone par paste karke bhi khol sakte ho.');
   }
+}
+/* ================= UNIQUE FEATURES: Voice Order, Repeat, Bestseller, Kitchen Timer, WhatsApp Bill ================= */
+/* Voice-order parser — pure function (no DOM), so it can be unit-tested.
+   Understands: "2 cappuccino", "ek masala tea", "do cold coffee aur ek sandwich",
+   "three latte", "large cappuccino". Returns [{pid, qty, variant}]. */
+var VOICE_NUMBERS={'ek':1,'do':2,'teen':3,'tin':3,'chaar':4,'char':4,'paanch':5,'panch':5,'chhe':6,'che':6,'saat':7,'aath':8,'nau':9,'das':10,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'a':1,'an':1};
+var VOICE_ALIASES=[
+ ['choco lava cake','Choco Lava Cake'],['lava cake','Choco Lava Cake'],['chocolate cake','Choco Lava Cake'],
+ ['cold coffee','Cold Coffee'],['masala tea','Masala Tea'],['masala chai','Masala Tea'],
+ ['chicken burger','Chicken Burger'],['veg sandwich','Veg Sandwich'],
+ ['cappuccino','Cappuccino'],['cappu','Cappuccino'],['cafe latte','Cafe Latte'],['latte','Cafe Latte'],
+ ['croissant','Croissant'],['burger','Chicken Burger'],['sandwich','Veg Sandwich'],
+ ['cake','Choco Lava Cake'],['chai','Masala Tea'],['tea','Masala Tea']
+];
+function parseVoiceOrder(text){
+  var out=[];
+  if(!text) return out;
+  var parts=String(text).toLowerCase().replace(/,/g,' and ').split(/\s+(?:and|aur)\s+|\s+aur\s+/);
+  parts.forEach(function(part){
+    var s=' '+part.replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+    if(!s.trim()) return;
+    var qty=1, variant=null;
+    var m=s.match(/ (\d+) /);
+    if(m){ qty=parseInt(m[1],10); }
+    else {
+      var toks=s.trim().split(' ');
+      for(var i=0;i<toks.length;i++){ if(VOICE_NUMBERS[toks[i]]){ qty=VOICE_NUMBERS[toks[i]]; break; } }
+    }
+    if(qty<1) qty=1; if(qty>20) qty=20;
+    if(/ large | bada | big /.test(s)) variant='Large';
+    else if(/ cheese /.test(s)) variant='Cheese';
+    else if(/ butter /.test(s)) variant='Butter';
+    var found=null;
+    for(var a=0;a<VOICE_ALIASES.length;a++){ if(s.indexOf(' '+VOICE_ALIASES[a][0]+' ')>=0 || s.indexOf(VOICE_ALIASES[a][0]+' ')===1 || s.trim()===VOICE_ALIASES[a][0]){ found=VOICE_ALIASES[a][1]; break; } }
+    if(!found) return;
+    var p=state.products.find(function(x){return x.name===found;}); if(!p) return;
+    var vs=Object.keys(p.variants||{});
+    if(!variant || vs.indexOf(variant)<0) variant=vs[0]||'Regular';
+    var ex=out.find(function(l){return l.pid===p.id&&l.variant===variant;});
+    if(ex) ex.qty+=qty;
+    else out.push({pid:p.id, qty:qty, variant:variant});
+  });
+  return out;
+}
+function addVoiceItems(items){
+  if(!items.length) return 0;
+  var added=0;
+  items.forEach(function(it){
+    var p=state.products.find(function(x){return x.id===it.pid;}); if(!p) return;
+    var price=P(p.base+((p.variants||{})[it.variant]||0));
+    var ex=cart.find(function(l){return l.pid===it.pid&&l.variant===it.variant;});
+    if(ex) ex.qty+=it.qty; else cart.push({pid:it.pid,name:p.name,variant:it.variant,price:price,qty:it.qty,cat:p.cat});
+    added+=it.qty;
+  });
+  return added;
+}
+var __voiceRec=null;
+function startVoiceOrder(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('Voice is browser me supported nahi hai — type karke add karo. (Chrome / Edge me try karo)'); return; }
+  if(__voiceRec){ try{ __voiceRec.stop(); }catch(e){} __voiceRec=null; return; }
+  try{
+    var rec=new SR(); __voiceRec=rec;
+    rec.lang='hi-IN'; rec.interimResults=false; rec.maxAlternatives=3; rec.continuous=false;
+    var btn=document.getElementById('voiceBtn');
+    if(btn){ btn.textContent='🎙️ Sun raha hoon… dobara dabao band karne ke liye'; btn.classList.add('listening'); }
+    toast('Bolo — jaise "do cappuccino" ya "ek masala tea"…');
+    rec.onresult=function(ev){
+      var said='';
+      try{ said=ev.results[0][0].transcript||''; }catch(e){}
+      var items=parseVoiceOrder(said);
+      if(!items.length){ toast('Samajh nahi aaya: "'+said+'" — phir se bolo, jaise "2 cappuccino".'); }
+      else{
+        var n=addVoiceItems(items);
+        var summary=items.map(function(it){ var p=state.products.find(function(x){return x.id===it.pid;}); return it.qty+' × '+(p?p.name:'item'); }).join(', ');
+        toast('Voice order: '+summary+' — bill me add ho gaya ✓');
+        logAudit('Voice order: "'+said+'" → '+summary);
+      }
+      showModule('pos');
+    };
+    rec.onerror=function(ev){
+      toast('Voice sun nahi paya ('+(ev.error||'error')+') — phir se try karo ya type karke add karo.');
+      __voiceRec=null; showModule('pos');
+    };
+    rec.onend=function(){ __voiceRec=null; var b=document.getElementById('voiceBtn'); if(b){ b.classList.remove('listening'); } };
+    rec.start();
+  }catch(e){ __voiceRec=null; toast('Voice start nahi hua — type karke add karo.'); }
+}
+/* One-tap repeat of the last order + bestseller */
+function repeatLastOrder(){
+  var last=state.orders[0];
+  if(!last){ toast('Abhi koi last order nahi hai — pehle ek order place karo.'); return; }
+  var n=0;
+  last.items.forEach(function(it){
+    var p=state.products.find(function(x){return x.id===it.pid;}); if(!p) return;
+    var ex=cart.find(function(l){return l.pid===it.pid&&l.variant===it.variant;});
+    if(ex) ex.qty+=it.qty; else cart.push({pid:it.pid,name:p.name,variant:it.variant,price:it.price,qty:it.qty,cat:p.cat});
+    n+=it.qty;
+  });
+  if(!n){ toast('Last order ke items ab menu me nahi hain.'); return; }
+  toast('Last order repeat ho gaya — '+n+' item'+(n>1?'s':'')+' bill me add ✓ ('+last.num+')');
+  logAudit('Repeat last order '+last.num+' — '+n+' items');
+  showModule('pos');
+}
+function bestsellerProduct(){
+  var pop={};
+  state.orders.filter(function(o){return o.status!=='Cancelled';}).forEach(function(o){ o.items.forEach(function(it){ pop[it.name]=(pop[it.name]||0)+it.qty; }); });
+  var best=null, mx=0;
+  Object.keys(pop).forEach(function(k){ if(pop[k]>mx){ mx=pop[k]; best=k; } });
+  var p=best? state.products.find(function(x){return x.name===best;}) : null;
+  return p || state.products.find(function(x){return x.name==='Cappuccino';}) || state.products[0];
+}
+function addBestseller(){
+  var p=bestsellerProduct(); if(!p) return;
+  addToCart(p.id);
+  toast('⭐ Bestseller: '+p.name+' add ho gaya');
+}
+/* Kitchen / Orders live timer — updates only the timer text, no full re-render */
+function orderAgeText(whenMs){
+  var s=Math.max(0, Math.floor((Date.now()-whenMs)/1000));
+  if(s<60) return s+'s';
+  var m=Math.floor(s/60);
+  if(m<60) return m+'m '+(s%60)+'s';
+  return Math.floor(m/60)+'h '+(m%60)+'m';
+}
+function orderAgeMs(o){ try{ return new Date(o.when).getTime(); }catch(e){ return Date.now(); } }
+function tickOrderTimers(){
+  document.querySelectorAll('.ord-timer').forEach(function(el){
+    var w=parseInt(el.getAttribute('data-when'),10); if(!w) return;
+    var ageMs=Date.now()-w;
+    el.textContent='⏱ '+orderAgeText(w);
+    var late=ageMs>=10*60*1000;
+    el.classList.toggle('late', late);
+    el.textContent='⏱ '+orderAgeText(w)+(late?' · LATE':'');
+    var card=el.closest('.kcard'); if(card) card.classList.toggle('late', late);
+  });
+}
+function startTimerTick(){
+  tickOrderTimers();
+  if(!window.__timerTick){ window.__timerTick=setInterval(tickOrderTimers, 1000); }
+}
+/* WhatsApp bill — opens wa.me with the full bill text, no number pre-filled */
+function sendBillWhatsApp(id){
+  var o = id ? state.orders.find(function(x){return x.id===id;}) : currentInvoice;
+  if(!o){ toast('Pehle ek bill kholo.'); return; }
+  var lines=[];
+  lines.push('*'+state.biz.name+'* — Bill');
+  lines.push('Order: '+o.num+' · '+o.inv);
+  lines.push('Date: '+new Date(o.when).toLocaleString('en-IN'));
+  lines.push('----------------------');
+  o.items.forEach(function(it){ lines.push(it.qty+' × '+it.name+(it.variant?' ('+it.variant+')':'')+' — '+fmt(it.price*it.qty)); });
+  lines.push('----------------------');
+  lines.push('Subtotal: '+fmt(o.sub));
+  if(o.disc) lines.push('Discount: −'+fmt(o.disc));
+  lines.push('Tax: '+fmt(o.tax));
+  lines.push('*TOTAL: '+fmt(o.total)+'*');
+  lines.push('Status: '+o.payStatus);
+  if(state.biz.upi) lines.push('Pay via UPI: '+state.biz.upi+' (Ref: '+o.num+')');
+  lines.push('Thank you! Visit again — '+state.biz.name);
+  window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')), '_blank');
+  toast('WhatsApp khul gaya — customer chuno aur bill bhej do 💬');
 }
 function requestPlan(name, price){
   state.subRequests.unshift({plan:name, amount:P(price), status:'Pending verification — no payment taken yet', when:new Date().toLocaleString('en-IN')});

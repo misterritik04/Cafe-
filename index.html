@@ -170,6 +170,7 @@
   <div class="rowflex" style="margin-bottom:12px">
     <div><label>Print format</label><select id="invFormat" onchange="renderInvoice(currentInvoice)"><option value="80">80mm thermal</option><option value="58">58mm thermal</option><option value="a4">A4 invoice</option><option value="kot">Kitchen ticket (KOT)</option></select></div>
     <button class="btn red" id="invQrDl">⬇ Download Bill QR</button>
+    <button class="btn" onclick="sendBillWhatsApp()">💬 Send Bill on WhatsApp</button>
   </div>
   <div id="printArea"><div class="receipt" id="receiptBox"></div></div>
   <p class="tiny mut" style="margin-top:10px">UPI payments show as <b>Pending verification</b> until confirmed in your bank / UPI app. A QR scan alone never marks a bill paid.</p>

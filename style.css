@@ -459,3 +459,11 @@ html[data-mode="day"] .bokeh::before{opacity:.09}
   .prodgrid{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}
   .posgrid{grid-template-columns:minmax(0,1fr) 400px}
 }
+
+/* ===== UNIQUE FEATURES: voice, kitchen timer ===== */
+#voiceBtn.listening{background:#ff3b30!important;border-color:#ff3b30!important;color:#fff!important;animation:voicePulse 1s infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.5)}50%{box-shadow:0 0 0 10px rgba(255,59,48,0)}}
+.ord-timer{font-weight:700;white-space:nowrap}
+.ord-timer.late{color:#ff5b5b}
+.kcard.late{border-color:rgba(255,80,80,.65)!important;box-shadow:0 0 24px rgba(255,60,60,.22)}
+.tag.red{background:rgba(255,60,60,.2);color:#ff8080}
