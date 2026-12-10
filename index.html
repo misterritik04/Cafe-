@@ -137,10 +137,12 @@
   <aside class="side">
     <div class="biz">
       <div class="logo" style="font-size:17px"><span class="logo-mark" style="width:30px;height:30px">☕</span>CafeOS</div>
-      <div style="margin-top:10px"><b id="bizNameSide">Cafe Culture</b><div class="tiny mut" id="bizMetaSide">Trial · Day 1 of 7 · Growth plan</div></div>
-      <button class="btn ghost sm" style="margin-top:10px" onclick="backToSite()">← Back to website</button>
-      <button class="btn ghost sm" style="margin-top:10px" id="modeBtnSide" onclick="toggleMode()" title="Day / Night mode">🌙 Night</button>
-      <div class="tiny mut" id="bizOwnerSide" style="margin-top:8px"></div>
+      <div class="biz-info"><b id="bizNameSide">Cafe Culture</b><div class="tiny mut" id="bizMetaSide">Trial · Day 1 of 7 · Growth plan</div></div>
+      <div class="biz-actions">
+        <button class="btn ghost sm" onclick="backToSite()">← Back to website</button>
+        <button class="btn ghost sm" id="modeBtnSide" onclick="toggleMode()" title="Day / Night mode">🌙 Night</button>
+      </div>
+      <div class="tiny mut" id="bizOwnerSide"></div>
     </div>
     <nav id="sideNav"></nav>
   </aside>
@@ -219,7 +221,7 @@
 </div></div>
 
 <input type="file" id="photoFile" accept="image/*" style="display:none">
-<div id="toast" role="status"></div>
+<div id="toast" role="status" onclick="hideToast()" title="Tap to dismiss"></div>
 
 <script src="code.js"></script>
 </body>

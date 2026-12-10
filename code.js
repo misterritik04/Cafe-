@@ -2359,7 +2359,9 @@ function ing(name){ return state.ingredients.find(function(i){return i.name===na
 function prodCost(p){ var c=0; for(var k in p.recipe){ var i=ing(k); if(i) c += p.recipe[k]*i.costPer; } return c; }
 function tableStatus(n){ var o=state.orders.find(function(x){return x.table===n && ['New','Accepted','Preparing','Ready','Served'].indexOf(x.status)>=0;}); return o?o.status:null; }
 function todaySales(){ return state.orders.filter(function(o){return o.status!=='Cancelled';}).reduce(function(s,o){return s+o.total;},0); }
-function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2600); }
+var __toastTimer=null;
+function hideToast(){ var t=document.getElementById('toast'); if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } if(t) t.classList.remove('show'); }
+function toast(msg){ var t=document.getElementById('toast'); if(!t) return; if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } t.textContent=msg; t.classList.add('show'); __toastTimer=setTimeout(function(){ __toastTimer=null; t.classList.remove('show'); },2600); }
 /* Rate-limit guard: double-click / repeated submit rokta hai (client-side throttling) */
 var __actionLock={};
 function onceGuard(key, ms){ var now=Date.now(), wait=ms||3000; if(__actionLock[key] && (now-__actionLock[key])<wait){ toast('Thoda rukho — pehli request chal rahi hai.'); return false; } __actionLock[key]=now; return true; }
@@ -3031,31 +3033,54 @@ function loadPersistedBiz(){
 }
 /* ================= RAZORPAY (TEST) — public Key ID only, NO secret in this page ================= */
 var RAZORPAY_TEST_KEY='rzp_test_UA5ZaTi7Kdzfwg';
+/* If checkout.js did not load yet (slow net / async script), load it on demand once, then retry. */
+function loadRazorpayScript(cb){
+  if(window.Razorpay){ cb(true); return; }
+  var s=document.createElement('script');
+  s.src='https://checkout.razorpay.com/v1/checkout.js'; s.async=true;
+  var done=false;
+  function fin(ok){ if(done) return; done=true; cb(ok); }
+  s.onload=function(){ fin(!!window.Razorpay); };
+  s.onerror=function(){ fin(false); };
+  document.head.appendChild(s);
+  setTimeout(function(){ fin(!!window.Razorpay); }, 8000);
+}
 function payWithRazorpayTest(){
   if(!onceGuard('razorpay', 5000)) return;
   if(!cart.length){ toast('Cart is empty — add a product first.'); return; }
   if(!window.Razorpay){
-    toast('Razorpay load nahi hua (offline ho sakta hai) — Cash / UPI se order karo.'); return;
+    toast('Razorpay load ho raha hai — 2 second rukho, phir se dabao…');
+    loadRazorpayScript(function(ok){
+      if(ok){ toast('Razorpay ready — ab Pay button phir se dabao.'); }
+      else { toast('Razorpay load nahi hua (internet / browser block) — Cash / UPI se order karo. Cart safe hai.'); }
+    });
+    return; /* cart is NOT cleared — order is created only after Razorpay is ready */
   }
   var disc=parseFloat((document.getElementById('discInp')||{}).value)||0;
   var o=createOrder({items:cart.slice(), discountPct:disc, type:(document.getElementById('ordType')||{}).value||'Dine-in', table:(document.getElementById('ordTable')||{}).value||'', source:'POS · Razorpay Test'});
   var total=o.total; cart=[];
-  var rzp=new Razorpay({
-    key:RAZORPAY_TEST_KEY, amount:total, currency:'INR', name:state.biz.name,
-    description:'Order '+o.num+' (Test — no real money)',
-    prefill:{ name:(googleUser&&googleUser.displayName)||state.biz.owner||'', email:(googleUser&&googleUser.email)||state.biz.email||'', contact:state.biz.phone||'' },
-    theme:{ color:'#F12B3D' },
-    modal:{ ondismiss:function(){ toast('Razorpay band kar diya — order '+o.num+' Unpaid ke roop me Orders me hai.'); showModule('orders'); } },
-    handler:function(resp){
-      var pay={order:o.num, method:'Razorpay (Test)', amount:total, status:'Test — unverified', ref:(resp&&resp.razorpay_payment_id)||'', when:new Date()};
-      o.payments.push(pay); state.payments.unshift(pay); refreshPayStatus(o);
-      logAudit('Razorpay Test payment for '+o.num+' — '+fmt(total)+' (unverified, test mode)');
-      toast('Test payment mil gaya ✅ '+fmt(total)+' · Order '+o.num+' — abhi unverified hai, Payments me Mark Verified karo.');
-      showModule('orders'); openInvoice(o.id);
-    }
-  });
-  rzp.on('payment.failed', function(){ toast('Razorpay test payment fail ho gaya — order '+o.num+' Unpaid hai, Cash/UPI se try karo.'); showModule('orders'); });
-  rzp.open();
+  try{
+    var rzp=new Razorpay({
+      key:RAZORPAY_TEST_KEY, amount:total, currency:'INR', name:state.biz.name,
+      description:'Order '+o.num+' (Test — no real money)',
+      prefill:{ name:(googleUser&&googleUser.displayName)||state.biz.owner||'', email:(googleUser&&googleUser.email)||state.biz.email||'', contact:state.biz.phone||'' },
+      theme:{ color:'#F12B3D' },
+      modal:{ escape:true, ondismiss:function(){ toast('Razorpay band kar diya — order '+o.num+' Unpaid ke roop me Orders me hai.'); showModule('orders'); } },
+      handler:function(resp){
+        var pay={order:o.num, method:'Razorpay (Test)', amount:total, status:'Test — unverified', ref:(resp&&resp.razorpay_payment_id)||'', when:new Date()};
+        o.payments.push(pay); state.payments.unshift(pay); refreshPayStatus(o);
+        logAudit('Razorpay Test payment for '+o.num+' — '+fmt(total)+' (unverified, test mode)');
+        toast('Test payment mil gaya ✅ '+fmt(total)+' · Order '+o.num+' — abhi unverified hai, Payments me Mark Verified karo.');
+        showModule('orders'); openInvoice(o.id);
+      }
+    });
+    rzp.on('payment.failed', function(){ toast('Razorpay test payment fail ho gaya — order '+o.num+' Unpaid hai, Cash/UPI se try karo.'); showModule('orders'); });
+    rzp.open();
+  }catch(err){
+    /* Checkout could not open (blocked iframe / CSP / browser) — never leave a blank overlay: go back to Orders where the Unpaid order is visible. */
+    toast('Razorpay popup khul nahi paya — order '+o.num+' Orders me Unpaid hai, Cash/UPI se pay karo.');
+    showModule('orders');
+  }
 }
 function requestPlan(name, price){
   state.subRequests.unshift({plan:name, amount:P(price), status:'Pending verification — no payment taken yet', when:new Date().toLocaleString('en-IN')});
