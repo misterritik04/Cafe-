@@ -2362,6 +2362,8 @@ function todaySales(){ return state.orders.filter(function(o){return o.status!==
 var __toastTimer=null;
 function hideToast(){ var t=document.getElementById('toast'); if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } if(t) t.classList.remove('show'); }
 function toast(msg){ var t=document.getElementById('toast'); if(!t) return; if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } t.textContent=msg; t.classList.add('show'); __toastTimer=setTimeout(function(){ __toastTimer=null; t.classList.remove('show'); },1000); }
+/* Lamba toast — permission jaise zaroori message ke liye, jo 1 second me gayab na ho */
+function toastLong(msg, ms){ var t=document.getElementById('toast'); if(!t) return; if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; } t.textContent=msg; t.classList.add('show'); __toastTimer=setTimeout(function(){ __toastTimer=null; t.classList.remove('show'); }, ms||6000); }
 /* Rate-limit guard: double-click / repeated submit rokta hai (client-side throttling) */
 var __actionLock={};
 function onceGuard(key, ms){ var now=Date.now(), wait=ms||3000; if(__actionLock[key] && (now-__actionLock[key])<wait){ toast('Thoda rukho — pehli request chal rahi hai.'); return false; } __actionLock[key]=now; return true; }
@@ -2648,8 +2650,8 @@ pos: function(){
   var t = calcTotals(cart, parseFloat((document.getElementById('discInp')||{}).value)||0);
   return head('POS & Billing','Search, tap to add, configure tax in Settings. Money is calculated in paise.')+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+cats.map(function(c){ return '<button class="chip'+(c===posFilter?' on':'')+'" onclick="posFilter=\''+c+'\';showModule(\'pos\')">'+c+'</button>'; }).join('')+'</div>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn red" id="voiceBtn" onclick="startVoiceOrder()">🎙️ Voice Order</button><button class="btn" onclick="repeatLastOrder()">🔁 Repeat Last Order</button><button class="btn" onclick="addBestseller()">⭐ Bestseller: '+esc((bestsellerProduct()||{}).name||'Cappuccino')+'</button></div>'+
-  '<p class="tiny mut" style="margin:-4px 0 12px">🎙️ Voice: bolo "do cappuccino" ya "ek masala tea" — bolte hi bill me add ho jayega. 🔁 Repeat: pichhla order ek tap me wapas.</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn red" id="voiceBtn" onclick="startVoiceOrder()">🎙️ Voice Order</button><button class="btn" id="micTestBtn" onclick="testMic()">🎙️ Mic Test</button><button class="btn" onclick="repeatLastOrder()">🔁 Repeat Last Order</button><button class="btn" onclick="addBestseller()">⭐ Bestseller: '+esc((bestsellerProduct()||{}).name||'Cappuccino')+'</button></div>'+
+  '<p class="tiny mut" style="margin:-4px 0 12px">🎙️ Voice: bolo "do cappuccino" ya "ek masala tea" — bolte hi bill me add ho jayega. Mic prompt na aaye to pehle <b>Mic Test</b> dabao, prompt me <b>Allow</b> karo, phir Voice Order dabao. 🔁 Repeat: pichhla order ek tap me wapas.</p>'+
   '<div class="posgrid"><div class="prodgrid">'+
     prods.map(function(p){ return '<button class="glass prod" onclick="addToCart(\''+p.id+'\')">'+prodImgHTML(p,'prodimg')+'<span class="em">'+p.emoji+'</span><b>'+esc(p.name)+'</b><span>'+(p.veg?'🟢 Veg':'🔴 Non-veg')+' · '+fmt(P(p.base))+'</span></button>'; }).join('')+
   '</div>'+
@@ -3179,25 +3181,48 @@ function addVoiceItems(items){
   return added;
 }
 var __voiceRec=null;
+/* Mic Test — sirf mic permission check karta hai, voice recognition chalu nahi karta.
+   Isse permission aur speech recognition alag ho jate hain: agar Mic Test pass ho jaye
+   to Voice Order kaam karega; agar fail ho to wajah saaf dikh jati hai. */
+function testMic(){
+  var btn=document.getElementById('micTestBtn');
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){
+    toastLong('Ye browser mic nahi deta — Chrome me kholo (bestforcafe.vercel.app). WhatsApp ke andar wale browser me mic nahi chalta.', 8000);
+    return;
+  }
+  if(btn){ btn.textContent='⏳ Mic check…'; }
+  toastLong('Mic check kar raha hoon — prompt aaye to Allow dabao…', 5000);
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    if(btn){ btn.textContent='🎙️ Mic Test'; }
+    toastLong('Mic OK ✓ — ab Voice Order dabao aur bolo, jaise "do cappuccino".', 6000);
+  }).catch(function(err){
+    if(btn){ btn.textContent='🎙️ Mic Test'; }
+    var e=(err&&err.name)||'';
+    if(e==='NotFoundError'||e==='OverconstrainedError'){ toastLong('Phone me mic nahi mila — koi aur app mic use kar rahi ho to band karo, phir dobara try karo.', 8000); }
+    else { toastLong('Mic Block hai — Chrome ⋮ → Settings → Site settings → Microphone → bestforcafe.vercel.app → Allow karo, phir Mic Test dobara dabao.', 8000); }
+  });
+}
 function startVoiceOrder(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ toast('Voice is browser me supported nahi hai — type karke add karo. (Chrome / Edge me try karo)'); return; }
+  if(!SR){ toastLong('Voice is browser me supported nahi hai — type karke add karo. (Chrome / Edge me try karo)', 6000); return; }
   if(__voiceRec){ try{ __voiceRec.stop(); }catch(e){} __voiceRec=null; return; }
-  /* Pehle mic permission maango — bina iske Chrome me prompt hi nahi aata aur voice chupchaap fail ho jata hai */
+  /* Pehle mic permission maango — bina iske Chrome me prompt hi nahi aata aur voice chupchaap fail ho jata hai.
+     Ye message lamba dikhta hai taaki 1-second wale toast me dab na jaye. */
   function beginRec(){
     try{ startVoiceRec(SR); }catch(e){ __voiceRec=null; toast('Voice start nahi hua — type karke add karo.'); }
   }
   if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-    toast('Mic permission maang raha hoon — Allow dabao…');
+    toastLong('Mic Allow dabna hai — abhi prompt aayega, usme Allow dabao…', 6000);
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
       try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
       beginRec();
     }).catch(function(err){
-      toast('Mic permission nahi mili — Chrome me address bar ke lock icon → Site settings → Microphone → Allow karo, phir dobara try karo.');
+      toastLong('Mic permission nahi mili — Chrome ⋮ → Settings → Site settings → Microphone → bestforcafe.vercel.app → Allow karo, phir dobara try karo.', 8000);
     });
     return;
   }
-  beginRec();
+  toastLong('Ye browser mic nahi deta — Chrome me kholo (bestforcafe.vercel.app). WhatsApp ke andar wale browser me mic nahi chalta.', 8000);
 }
 function startVoiceRec(SR){
   try{
@@ -3205,7 +3230,7 @@ function startVoiceRec(SR){
     rec.lang='hi-IN'; rec.interimResults=false; rec.maxAlternatives=3; rec.continuous=false;
     var btn=document.getElementById('voiceBtn');
     if(btn){ btn.textContent='🎙️ Sun raha hoon… dobara dabao band karne ke liye'; btn.classList.add('listening'); }
-    toast('Bolo — jaise "do cappuccino" ya "ek masala tea"…');
+    toastLong('Bolo — jaise "do cappuccino" ya "ek masala tea"…', 5000);
     rec.onresult=function(ev){
       var said='';
       try{ said=ev.results[0][0].transcript||''; }catch(e){}
@@ -3220,7 +3245,7 @@ function startVoiceRec(SR){
       showModule('pos');
     };
     rec.onerror=function(ev){
-      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ toast('Mic permission Block hai — Chrome me lock icon → Site settings → Microphone → Allow karo, phir dobara try karo.'); }
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ toastLong('Mic permission Block hai — Chrome ⋮ → Settings → Site settings → Microphone → bestforcafe.vercel.app → Allow karo, phir dobara try karo.', 8000); }
       else { toast('Voice sun nahi paya ('+(ev.error||'error')+') — phir se try karo ya type karke add karo.'); }
       __voiceRec=null; showModule('pos');
     };
